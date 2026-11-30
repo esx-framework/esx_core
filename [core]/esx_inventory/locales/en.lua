@@ -50,4 +50,7 @@ return {
     ['keymap_hotbar'] = 'Use hotbar slot %s',
     ['locale_currency'] = '$%s',
     ['ammo_rounds'] = 'Rounds',
+    ['icon_style'] = 'Icon style',
+    ['default_icon_style'] = 'Server default',
+    ['local_icon_style'] = 'Local images',
 }

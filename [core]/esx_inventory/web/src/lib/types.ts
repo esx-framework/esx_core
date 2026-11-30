@@ -54,6 +54,9 @@ export const DEFAULT_LOCALE: LocaleMap = {
   noNearbyPlayers: "No nearby Players",
   addedToInventory: "Added to inventory",
   removedFromInventory: "Removed from inventory",
+  iconStyle: "Icon style",
+  defaultIconStyle: "Server default",
+  localIconStyle: "Local images",
 }
 
 export const THEME_VARIABLES: Record<string, string> = {

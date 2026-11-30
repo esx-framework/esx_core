@@ -11,6 +11,7 @@ import { createPortal } from "react-dom"
 import { Package, Gift, Trash2, ArrowDownToLine } from "lucide-react"
 
 import type { InventoryItem } from "@/lib/types"
+import ItemImage from "./item-image"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "./ui/dropdown-menu"
 
 interface InventorySlotProps {
@@ -47,7 +48,6 @@ export default function InventorySlot({
   const slotRef = useRef<HTMLDivElement>(null)
 
   const [isHovered, setIsHovered] = useState(false)
-  const [imageBroken, setImageBroken] = useState(false)
   const [contextMenuOpen, setContextMenuOpen] = useState(false)
   const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 })
 
@@ -83,17 +83,7 @@ export default function InventorySlot({
     return (
       <>
         <div className="absolute inset-0 p-2 flex items-center justify-center">
-          {!imageBroken ? (
-            <img
-              src={item.image}
-              alt={item.label}
-              draggable={false}
-              onError={() => setImageBroken(true)}
-              className="w-full h-full object-contain drop-shadow-lg"
-            />
-          ) : (
-            <Package className="w-8 h-8 text-light/60" />
-          )}
+          <ItemImage item={item} className="w-full h-full object-contain drop-shadow-lg" />
         </div>
 
         <div className="absolute top-1 left-1 right-1">

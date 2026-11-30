@@ -14,19 +14,20 @@ function Core.vehicleClass.new(owner, plate, coords)
         return xVehicle
     end
 
-    local vehicleProps = MySQL.scalar.await('SELECT `vehicle` FROM `owned_vehicles` WHERE `stored` = true AND `owner` = ? AND `plate` = ? LIMIT 1', { owner, plate })
+    local row = MySQL.single.await('SELECT `vehicle`, `type` FROM `owned_vehicles` ' .. 'WHERE `stored` = true AND `owner` = ? AND `plate` = ? LIMIT 1', { owner, plate })
 
-    if not vehicleProps then
+    if not row then
         return
     end
 
-    vehicleProps = json.decode(vehicleProps)
+    local vehicleProps = json.decode(row.vehicle)
 
     if type(vehicleProps.model) ~= 'number' then
         vehicleProps.model = joaat(vehicleProps.model)
     end
 
-    local netId = ESX.OneSync.SpawnVehicle(vehicleProps.model, coords.xyz, coords.w, vehicleProps)
+    local vehicleType = ESX.ResolveVehicleType(vehicleProps.model, row.type)
+    local netId = ESX.OneSync.SpawnVehicle(vehicleProps.model, coords.xyz, coords.w, vehicleProps, nil, vehicleType)
 
     if not netId then
         return

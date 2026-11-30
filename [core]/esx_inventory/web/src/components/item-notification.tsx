@@ -6,7 +6,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Plus, Minus, Package } from "lucide-react"
+import { Plus, Minus } from "lucide-react"
+import ItemImage from "./item-image"
 
 interface ItemNotificationProps {
   item: { name: string; label: string; image: string }
@@ -18,7 +19,6 @@ interface ItemNotificationProps {
 
 export default function ItemNotification({ item, amount, added, label, onComplete }: ItemNotificationProps) {
   const [isVisible, setIsVisible] = useState(false)
-  const [imageBroken, setImageBroken] = useState(false)
 
   useEffect(() => {
     const showTimer = setTimeout(() => setIsVisible(true), 50)
@@ -44,16 +44,7 @@ export default function ItemNotification({ item, amount, added, label, onComplet
     >
       <div className="flex items-center gap-3 px-6 py-4 bg-dark/95 backdrop-blur-xl border-2 border-brand/40 rounded-2xl shadow-2xl shadow-brand/20">
         <div className="relative w-12 h-12 rounded-lg bg-mid/50 border border-light/20 p-1.5 flex items-center justify-center">
-          {!imageBroken ? (
-            <img
-              src={item.image}
-              alt={item.label}
-              onError={() => setImageBroken(true)}
-              className="w-full h-full object-contain"
-            />
-          ) : (
-            <Package className="w-6 h-6 text-light/60" />
-          )}
+          <ItemImage item={item} className="w-full h-full object-contain" />
           <div className="absolute -top-1 -right-1 bg-brand rounded-full p-0.5">
             {added ? <Plus className="w-3 h-3 text-darkest" /> : <Minus className="w-3 h-3 text-darkest" />}
           </div>
