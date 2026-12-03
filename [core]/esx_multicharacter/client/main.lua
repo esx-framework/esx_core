@@ -73,7 +73,7 @@ if Config.Relog then
                 local locale = Locales[Config.Locale] or Locales.en
                 local message = locale.UI['relog_' .. reason] or Locales.en.UI['relog_' .. reason]
 
-                ESX.ShowNotification(message or locale.UI.action_failed or Locales.en.UI.action_failed)
+                ESX.ShowNotification(message or locale.UI.action_failed or Locales.en.UI.action_failed, nil, nil, 'Multicharacter')
             end
         end
     end, false)

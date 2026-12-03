@@ -6,7 +6,7 @@ ESX.RegisterCommand(
     'admin',
     function(xPlayer, args)
         Database:SetSlots(args.identifier, args.slots)
-        xPlayer.triggerEvent('esx:showNotification', TranslateCap('slotsadd', args.slots, args.identifier))
+        xPlayer.triggerEvent('esx:showNotification', TranslateCap('slotsadd', args.slots, args.identifier), nil, nil, 'Multicharacter')
     end,
     true,
     {
@@ -26,7 +26,7 @@ ESX.RegisterCommand(
         local removed = Database:RemoveSlots(args.identifier)
 
         if removed then
-            xPlayer.triggerEvent('esx:showNotification', TranslateCap('slotsrem', args.identifier))
+            xPlayer.triggerEvent('esx:showNotification', TranslateCap('slotsrem', args.identifier), nil, nil, 'Multicharacter')
         end
     end,
     true,
@@ -46,9 +46,9 @@ ESX.RegisterCommand(
         local enabled = Database:EnableSlot(args.identifier, args.charslot)
 
         if enabled then
-            xPlayer.triggerEvent('esx:showNotification', TranslateCap('charenabled', args.charslot, args.identifier))
+            xPlayer.triggerEvent('esx:showNotification', TranslateCap('charenabled', args.charslot, args.identifier), nil, nil, 'Multicharacter')
         else
-            xPlayer.triggerEvent('esx:showNotification', TranslateCap('charnotfound', args.charslot, args.identifier))
+            xPlayer.triggerEvent('esx:showNotification', TranslateCap('charnotfound', args.charslot, args.identifier), nil, nil, 'Multicharacter')
         end
     end,
     true,
@@ -69,9 +69,9 @@ ESX.RegisterCommand(
         local disabled = Database:DisableSlot(args.identifier, args.charslot)
 
         if disabled then
-            xPlayer.triggerEvent('esx:showNotification', TranslateCap('chardisabled', args.charslot, args.identifier))
+            xPlayer.triggerEvent('esx:showNotification', TranslateCap('chardisabled', args.charslot, args.identifier), nil, nil, 'Multicharacter')
         else
-            xPlayer.triggerEvent('esx:showNotification', TranslateCap('charnotfound', args.charslot, args.identifier))
+            xPlayer.triggerEvent('esx:showNotification', TranslateCap('charnotfound', args.charslot, args.identifier), nil, nil, 'Multicharacter')
         end
     end,
     true,
