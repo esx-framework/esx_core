@@ -101,7 +101,7 @@ xLib.nui.register('register', function(data, reply)
         end
 
         reply(xLib.nui.ok())
-        ESX.ShowNotification(TranslateCap('thank_you_for_registering'))
+        ESX.ShowNotification(TranslateCap('thank_you_for_registering'), nil, nil, 'Identity')
         setGuiState(false)
 
         if not ESX.GetConfig().Multichar then
