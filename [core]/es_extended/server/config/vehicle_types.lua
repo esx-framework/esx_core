@@ -16,10 +16,35 @@ Config.ValidVehicleTypes = {
     train = true,
 }
 
+-- Fallbacks for categories supplied by trusted server resources, never by a client request.
+-- These do not confirm a model's type or populate the consensus cache.
+-- Disabled native types remain unavailable even when referenced here.
+Config.VehicleTypeCategories = {
+    car = 'automobile',
+    motorcycle = 'bike',
+    bicycle = 'bike',
+    truck = 'automobile',
+    emergency = 'automobile',
+    boat = 'boat',
+    helicopter = 'heli',
+    plane = 'plane',
+}
+
 -- Authoritative model/type mappings from your vehicles.meta files.
 -- These override client reports and persisted consensus, and work with no players online.
 -- Use model names or numeric hashes. Restart es_extended after editing.
 Config.VehicleTypeOverrides = {
-    -- adder = 'automobile',
-    -- seasparrow = 'heli',
+    avisa = 'submarine',
+    submersible = 'submarine',
+    submersible2 = 'submarine',
+    kosatka = 'submarine',
+    blimp = 'heli',
+    blimp2 = 'heli',
+    blimp3 = 'heli',
+    chimera = 'automobile',
+    rrocket = 'automobile',
+    stryder = 'automobile',
+    policeb = 'bike',
+    thruster = 'heli',
+    trailersmall2 = 'trailer',
 }

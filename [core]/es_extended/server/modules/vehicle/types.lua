@@ -38,6 +38,41 @@ function Core.GetConfiguredVehicleType(model)
     return configuredTypes[model]
 end
 
+local categoryTypes = {}
+
+for category, vehicleType in pairs(Config.VehicleTypeCategories or {}) do
+    assert(
+        type(category) == 'string' and #category > 0 and #category <= 64,
+        'VehicleTypeCategories requires category names between 1 and 64 characters'
+    )
+    assert(
+        type(vehicleType) == 'string' and #vehicleType > 0 and #vehicleType <= 64,
+        'VehicleTypeCategories requires type names between 1 and 64 characters'
+    )
+    categoryTypes[category] = vehicleType
+end
+
+---@param model string|number
+---@param category? string Category from trusted server configuration/catalog data.
+---@return string?
+function ESX.ResolveVehicleType(model, category)
+    model = type(model) == 'string' and joaat(model) or model
+
+    if type(model) ~= 'number' or model % 1 ~= 0 then
+        return
+    end
+
+    local vehicleType = configuredTypes[model] or Core.vehicleTypesByModel[model]
+
+    if not vehicleType and type(category) == 'string' then
+        vehicleType = categoryTypes[category]
+    end
+
+    if Core.IsValidVehicleType(vehicleType) then
+        return vehicleType
+    end
+end
+
 local storedTypes = {}
 local reports = {}
 local askedPlayers = {}

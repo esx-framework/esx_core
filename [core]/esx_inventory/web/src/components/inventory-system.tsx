@@ -11,6 +11,15 @@ import Inventory from "./inventory"
 import ActionPanel from "./action-panel"
 import DragGhost from "./drag-ghost"
 import ItemNotification from "./item-notification"
+import { ItemImageContext } from "./item-image"
+import {
+  ICON_PACKS,
+  DEFAULT_ICON_CONFIG,
+  activeIconPack,
+  normalizeIconConfig,
+  readIconPreference,
+  saveIconPreference,
+} from "@/lib/item-images"
 import { fetchNui } from "@/lib/nui"
 import { useDrag } from "@/hooks/use-drag"
 import {
@@ -41,6 +50,9 @@ export default function InventorySystem() {
   const [nearbyPlayers, setNearbyPlayers] = useState<NearbyPlayer[]>([])
   const [notification, setNotification] = useState<NotificationData | null>(null)
   const [logoUrl, setLogoUrl] = useState("")
+  const [iconConfig, setIconConfig] = useState(DEFAULT_ICON_CONFIG)
+  const [iconPreference, setIconPreference] = useState(readIconPreference)
+  const imageContext = useMemo(() => ({ config: iconConfig, pack: activeIconPack(iconConfig, iconPreference) }), [iconConfig, iconPreference])
 
   const itemsRef = useRef<InventoryItem[]>([])
   itemsRef.current = items
@@ -64,6 +76,11 @@ export default function InventorySystem() {
     const onMessage = (event: MessageEvent) => {
       const data = event.data
       if (!data || typeof data !== "object") return
+
+      if ((data.action === "iconConfig" || data.action === "open") && data.iconConfig) {
+        setIconConfig(normalizeIconConfig(data.iconConfig))
+        if (data.locale) setLocale({ ...DEFAULT_LOCALE, ...data.locale })
+      }
 
       if (data.action === "open") {
         if (data.locale) setLocale({ ...DEFAULT_LOCALE, ...data.locale })
@@ -270,11 +287,13 @@ export default function InventorySystem() {
   ) : null
 
   if (!visible) {
-    return toast
+    return <ItemImageContext.Provider value={imageContext}>{toast}</ItemImageContext.Provider>
   }
 
   return (
+    <ItemImageContext.Provider value={imageContext}>
     <div className="w-full max-w-7xl relative select-none">
+      {iconConfig.allowPlayerSelection && (<label className="flex items-center justify-end gap-2 mb-3 text-xs text-light">{t("iconStyle")}<select value={iconPreference} onChange={(event) => { const value = event.target.value; setIconPreference(value); saveIconPreference(value) }} className="rounded-lg bg-dark text-lightest border border-light/20 px-3 py-2 outline-none focus:border-brand"><option value="server">{t("defaultIconStyle")}</option>{ICON_PACKS.map((pack) => <option key={pack.id} value={pack.id}>{pack.label}</option>)}<option value="local">{t("localIconStyle")}</option></select></label>)}
       {logoUrl !== "" && (
         <img
           key={logoUrl}
@@ -348,5 +367,6 @@ export default function InventorySystem() {
       {drag && <DragGhost drag={drag} />}
       {toast}
     </div>
+    </ItemImageContext.Provider>
   )
 }

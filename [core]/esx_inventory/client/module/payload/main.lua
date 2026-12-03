@@ -152,10 +152,17 @@ function Inventory.buildLocale()
         noNearbyPlayers = TranslateCap('players_nearby'),
         addedToInventory = TranslateCap('added_to_inventory'),
         removedFromInventory = TranslateCap('removed_from_inventory'),
+        iconStyle = TranslateCap('icon_style'),
+        defaultIconStyle = TranslateCap('default_icon_style'),
+        localIconStyle = TranslateCap('local_icon_style'),
     }
 end
 
 ---@return table<string, string>
 function Inventory.buildTheme()
     return xLib.colors.getESXTheme()
+end
+
+function Inventory.buildIconConfig()
+    return { defaultPack = Config.ItemIconPack, allowPlayerSelection = Config.AllowPlayerIconPack == true, aliases = Config.ItemIconAliases, overrides = Config.ItemIconOverrides }
 end

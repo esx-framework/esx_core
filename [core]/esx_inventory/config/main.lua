@@ -6,6 +6,20 @@ Config = {
     PlayerSlots = 25,
     HotbarSlots = 5,
     ItemImageUrl = 'nui://esx_inventory/web/images/%s.png',
+    -- Packs: default, photoreal, artwork, outline, minimal, monochrome, pixel, neon, retro. Use local for local images.
+    ItemIconPack = 'default',
+    AllowPlayerIconPack = true,
+    -- ESX names that differ from the catalog (weapons are lowercased).
+    ItemIconAliases = {
+        water = 'water_bottle',
+        money = 'cash',
+        black_money = 'cash_roll',
+        fixkit = 'repairkit',
+        fixadvkit = 'advancedrepairkit',
+        medikit = 'medkit',
+    },
+    -- Per-item images take precedence over packs, e.g. bread = 'nui://esx_inventory/web/images/custom_bread.png'.
+    ItemIconOverrides = {},
     NearbyPlayerDistance = 3.0,
     StorageBurst = 5,
     StorageRefillInterval = 1000,

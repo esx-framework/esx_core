@@ -6,6 +6,7 @@
 "use client"
 
 import type { DragState } from "@/lib/types"
+import ItemImage from "./item-image"
 
 export default function DragGhost({ drag }: { drag: DragState }) {
   return (
@@ -14,12 +15,7 @@ export default function DragGhost({ drag }: { drag: DragState }) {
       style={{ left: drag.x, top: drag.y }}
     >
       <div className="w-16 h-16 rounded-xl bg-mid/80 border-2 border-brand shadow-2xl shadow-brand/40 p-2 flex items-center justify-center backdrop-blur-xl">
-        <img
-          src={drag.item.image}
-          alt=""
-          className="w-full h-full object-contain"
-          onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none" }}
-        />
+        <ItemImage item={drag.item} className="w-full h-full object-contain" />
       </div>
     </div>
   )

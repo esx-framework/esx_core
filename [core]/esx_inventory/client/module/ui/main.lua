@@ -73,6 +73,7 @@ function Inventory.open()
         locale = Inventory.buildLocale(),
         theme = Inventory.buildTheme(),
         hotbarSlots = Config.HotbarSlots,
+        iconConfig = Inventory.buildIconConfig(),
     })
     Inventory.pushState()
     xLib.nui.focus(true, true)
@@ -106,6 +107,8 @@ exports('ShowInventory', Inventory.open)
 
 xLib.nui.register('ready', function()
     uiReady = true
+
+    xLib.nui.send({ action = 'iconConfig', iconConfig = Inventory.buildIconConfig(), locale = Inventory.buildLocale() })
 
     if Inventory.isOpen then
         Inventory.close(true)

@@ -50,4 +50,7 @@ return {
     ['keymap_hotbar'] = 'Usar ranura rápida %s',
     ['locale_currency'] = '$%s',
     ['ammo_rounds'] = 'Rounds',
+    ['icon_style'] = 'Estilo de iconos',
+    ['default_icon_style'] = 'Predeterminado del servidor',
+    ['local_icon_style'] = 'Imágenes locales',
 }
