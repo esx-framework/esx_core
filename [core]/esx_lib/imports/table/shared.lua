@@ -109,17 +109,27 @@ function xLib.table.merge(t1, t2, addDuplicateNumbers)
     return t1
 end
 
-function xLib.table.dump(tbl)
-    if xLib.verify(tbl, 'table') then
-        local s = '{ '
-        for k,v in pairs(tbl) do
-           if type(k) ~= 'number' then k = '"'..k..'"' end
-           s = s .. '['..k..'] = ' .. xLib.table.dump(v) .. ','
-        end
-        return s .. '} '
-     else
+function xLib.table.dump(tbl, dpt)
+    local depth = dpt or 0
+
+    if not xLib.verify(tbl, 'table') then
         return tostring(tbl)
-     end
+    end
+
+    local indent = string.rep('  ', depth)
+    local child_indent = string.rep('  ', depth + 1)
+    local parts = {}
+
+    for k, v in pairs(tbl) do
+        local key = type(k) == 'number' and tostring(k) or string.format('%q', k)
+        parts[#parts + 1] = string.format('%s[%s] = %s', child_indent, key, xLib.table.dump(v, depth + 1))
+    end
+
+    if #parts == 0 then
+        return '{}'
+    end
+
+    return string.format('{\n%s\n%s}', table.concat(parts, ',\n'), indent)
 end
 
 -- nil proof alternative to #table
@@ -346,6 +356,5 @@ end
 function xLib.table.wipe(t)
     return table.wipe(t)
 end
-
 
 return xLib.table
