@@ -369,8 +369,7 @@ end)
 ---@param cb function?
 ---@return string?
 function ESX.GetVehicleType(model, arg2, cb)
-    -- Determine if a player ID is provided in arg2 (number)
-    local targetPlayer = type(arg2) == "number" and arg2
+    local targetPlayer = tonumber(arg2)
     -- Check if a callback function is provided either in arg2 or cb
     local callback = not targetPlayer and ESX.IsFunctionReference(arg2) and not cb and arg2
         or cb and (ESX.IsFunctionReference(cb) and cb)
