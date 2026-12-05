@@ -416,58 +416,6 @@ function ESX.GetVehicleType(model, arg2, cb)
     end
 end
 
----@param model string|number
----@param player? number
----@param cb function?
----@return string?
----@diagnostic disable-next-line: duplicate-set-field
-function ESX.GetVehicleType(model, player, cb)
-    if ESX.IsFunctionReference(player) and cb == nil then
-        cb = player
-        player = nil
-    elseif cb == false then
-        cb = nil
-    elseif cb and not ESX.IsFunctionReference(cb) then
-        cb = nil
-    end
-
-    local promise = not cb and promise.new()
-
-    local function resolve(result)
-        if promise then
-            promise:resolve(result)
-        elseif cb then
-            cb(result)
-        end
-
-        return result
-    end
-
-    model = type(model) == "string" and joaat(model) or model
-
-    if Core.vehicleTypesByModel[model] then
-        if player and reports[model] then
-            local asked = askedPlayers[model]
-
-            if not (asked and asked[getReporterKey(player)]) then
-                askPlayer(model, player)
-            end
-        end
-
-        return resolve(Core.vehicleTypesByModel[model])
-    end
-
-    if not player then
-        return resolve(nil)
-    end
-
-    askPlayer(model, player, resolve)
-
-    if promise then
-        return Citizen.Await(promise)
-    end
-end
-
 RegisterCommand("clearvehicletypes", function(src)
     if src ~= 0 then
         print("^1[ERROR]^7 This command can only be run from the server console.")
