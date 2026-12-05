@@ -31,3 +31,5 @@ ESX.Math.GroupDigits = xLib.math.GroupDigits
 ESX.Math.Trim = xLib.math.Trim
 ESX.Math.Random = xLib.math.Random
 ESX.Math.GetHeadingFromCoords = xLib.math.GetHeadingFromCoords
+
+ESX.DumpTable = xLib.table.dump

@@ -106,28 +106,28 @@ end
 ---@param playerId? number
 ---@return nil
 function Core.CacheVehicleType(model, vehicleType, playerId, skipConfirmation)
-    model = type(model) == "string" and joaat(model) or model
+    local normalizedModel = type(model) == "string" and joaat(model) or model
 
-    if type(model) ~= "number" then
+    if type(normalizedModel) ~= "number" then
         return
     end
 
     if not validTypes[vehicleType] then
-        if playerId and not skipConfirmation and reports[model] then
-            requestConfirmation(model)
+        if playerId and not skipConfirmation and reports[normalizedModel] then
+            requestConfirmation(normalizedModel)
         end
 
         return
     end
 
-    local key = tostring(model)
+    local key = tostring(normalizedModel)
 
     if storedTypes[key] then
         return
     end
 
-    local modelReports = reports[model] or {}
-    reports[model] = modelReports
+    local modelReports = reports[normalizedModel] or {}
+    reports[normalizedModel] = modelReports
 
     if playerId then
         modelReports[getReporterKey(playerId)] = vehicleType
@@ -137,21 +137,21 @@ function Core.CacheVehicleType(model, vehicleType, playerId, skipConfirmation)
 
     if votes >= CONFIRMATIONS_REQUIRED then
         storedTypes[key] = vehicleType
-        reports[model] = nil
-        askedPlayers[model] = nil
-        Core.vehicleTypesByModel[model] = vehicleType
+        reports[normalizedModel] = nil
+        askedPlayers[normalizedModel] = nil
+        Core.vehicleTypesByModel[normalizedModel] = vehicleType
 
         return persistVehicleTypes()
     end
 
-    local current = Core.vehicleTypesByModel[model]
+    local current = Core.vehicleTypesByModel[normalizedModel]
 
     if not current or votes > countVotes(modelReports, current) then
-        Core.vehicleTypesByModel[model] = vehicleType
+        Core.vehicleTypesByModel[normalizedModel] = vehicleType
     end
 
     if playerId and not skipConfirmation then
-        requestConfirmation(model)
+        requestConfirmation(normalizedModel)
     end
 end
 
@@ -169,11 +169,11 @@ local function restoreVehicleTypes()
     end
 
     for model, vehicleType in pairs(decoded.types) do
-        model = tonumber(model)
+        local normalizedModel = tonumber(model)
 
-        if model and validTypes[vehicleType] then
-            Core.vehicleTypesByModel[model] = vehicleType
-            storedTypes[tostring(model)] = vehicleType
+        if normalizedModel and validTypes[vehicleType] then
+            Core.vehicleTypesByModel[normalizedModel] = vehicleType
+            storedTypes[tostring(normalizedModel)] = vehicleType
         end
     end
 end
@@ -365,50 +365,50 @@ AddEventHandler("esx:playerDropped", function(playerId)
 end)
 
 ---@param model string|number
----@param player? number
+---@param arg2 function?|number // Either player or cb if player is not provided
 ---@param cb function?
 ---@return string?
----@diagnostic disable-next-line: duplicate-set-field
-function ESX.GetVehicleType(model, player, cb)
-    if ESX.IsFunctionReference(player) and cb == nil then
-        cb = player
-        player = nil
-    elseif cb == false then
-        cb = nil
-    elseif cb and not ESX.IsFunctionReference(cb) then
-        cb = nil
-    end
+function ESX.GetVehicleType(model, arg2, cb)
+    local targetPlayer = tonumber(arg2)
+    -- Check if a callback function is provided either in arg2 or cb
+    local callback = not targetPlayer and ESX.IsFunctionReference(arg2) and not cb and arg2
+        or cb and (ESX.IsFunctionReference(cb) and cb)
+    -- If no callback is provided, create a promise for synchronous behavior
+    local promise = not callback and promise.new()
 
-    local promise = not cb and promise.new()
+
+    -- DRY function to handle the resolution of the result, either through a callback or promise and return the result
     local function resolve(result)
         if promise then
             promise:resolve(result)
-        elseif cb then
-            cb(result)
+        elseif callback then
+            callback(result)
         end
 
         return result
     end
 
-    model = type(model) == "string" and joaat(model) or model
+    -- Normalize the model
+    local normalizedModel = type(model) == "string" and joaat(model) or model
 
-    if Core.vehicleTypesByModel[model] then
-        if player and reports[model] then
-            local asked = askedPlayers[model]
-
-            if not (asked and asked[getReporterKey(player)]) then
-                askPlayer(model, player)
+    -- Check if the vehicleType is already known for the requested model
+    if Core.vehicleTypesByModel[normalizedModel] then
+        --
+        if targetPlayer and reports[normalizedModel] then
+            local asked = askedPlayers[normalizedModel]
+            if not (asked and asked[getReporterKey(targetPlayer)]) then
+                askPlayer(normalizedModel, targetPlayer)
             end
         end
 
-        return resolve(Core.vehicleTypesByModel[model])
+        return resolve(Core.vehicleTypesByModel[normalizedModel])
     end
 
-    if not player then
+    if not targetPlayer then
         return resolve(nil)
     end
 
-    askPlayer(model, player, resolve)
+    askPlayer(normalizedModel, targetPlayer, resolve)
 
     if promise then
         return Citizen.Await(promise)
