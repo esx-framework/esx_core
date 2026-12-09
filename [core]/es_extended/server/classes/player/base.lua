@@ -134,13 +134,15 @@ function Core.PlayerClass.AttachBase(self)
             return false
         end
 
-        local entityHeading = getCoordinateHeading(coordinates)
+        -- Natives expect floats: an integer is read as raw float bits (NaN when negative) and crashes the client
+        local x, y, z = coordinates.x + 0.0, coordinates.y + 0.0, coordinates.z + 0.0
+        local entityHeading = getCoordinateHeading(coordinates) + 0.0
 
         SetEntityCoords(
             ped,
-            coordinates.x,
-            coordinates.y,
-            coordinates.z,
+            x,
+            y,
+            z,
             false,
             false,
             false,
@@ -150,9 +152,9 @@ function Core.PlayerClass.AttachBase(self)
 
         updateCachedCoordinates(
             self,
-            coordinates.x,
-            coordinates.y,
-            coordinates.z,
+            x,
+            y,
+            z,
             entityHeading
         )
         rememberCoordinates(self.coords)
