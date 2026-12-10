@@ -134,9 +134,13 @@ function Core.PlayerClass.AttachBase(self)
             return false
         end
 
-        -- Natives expect floats: an integer is read as raw float bits (NaN when negative) and crashes the client
-        local x, y, z = coordinates.x + 0.0, coordinates.y + 0.0, coordinates.z + 0.0
-        local entityHeading = getCoordinateHeading(coordinates) + 0.0
+        -- Normalize coordinates to floats before invoking natives.
+        local x <const>, y <const>, z <const> =
+            coordinates.x + 0.0,
+            coordinates.y + 0.0,
+            coordinates.z + 0.0
+
+        local entityHeading <const> = getCoordinateHeading(coordinates) + 0.0
 
         SetEntityCoords(
             ped,
