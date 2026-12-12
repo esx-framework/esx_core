@@ -140,7 +140,7 @@ function ESX.RegisterCommand(name, group, cb, allowConsole, suggestion)
                                 if not coord then
                                     err = TranslateCap("commanderror_argumentmismatch_number", k)
                                 else
-                                    newArgs[v.name] = coord
+                                    newArgs[v.name] = coord + 0.0 -- natives expect floats, "271" parses as an integer
                                 end
                             end
                         end
