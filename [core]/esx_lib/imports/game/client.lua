@@ -593,10 +593,10 @@ function xLib.game.setVehicleProperties(vehicle, props)
 
     if props.extras ~= nil then
         for extraId, enabled in pairs(props.extras) do
-            extraId = tonumber(extraId)
+            local normalizedExtraId = tonumber(extraId)
 
-            if extraId then
-                SetVehicleExtra(vehicle, extraId, not enabled)
+            if normalizedExtraId then
+                SetVehicleExtra(vehicle, normalizedExtraId, not enabled)
             end
         end
     end
@@ -852,10 +852,10 @@ function xLib.game.setVehicleProperties(vehicle, props)
     if props.windowsBroken ~= nil then
         for k, v in pairs(props.windowsBroken) do
             if v then
-                k = tonumber(k)
+                local normalizedWindowId = tonumber(k)
 
-                if k then
-                    RemoveVehicleWindow(vehicle, k)
+                if normalizedWindowId then
+                    RemoveVehicleWindow(vehicle, normalizedWindowId)
                 end
             end
         end
@@ -864,10 +864,10 @@ function xLib.game.setVehicleProperties(vehicle, props)
     if props.doorsBroken ~= nil then
         for k, v in pairs(props.doorsBroken) do
             if v then
-                k = tonumber(k)
+                local normalizedDoorId = tonumber(k)
 
-                if k then
-                    SetVehicleDoorBroken(vehicle, k, true)
+                if normalizedDoorId then
+                    SetVehicleDoorBroken(vehicle, normalizedDoorId, true)
                 end
             end
         end
