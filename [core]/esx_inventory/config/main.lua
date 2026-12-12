@@ -8,7 +8,7 @@ Config = {
     -- Server policy: 'radial', 'grid' or 'both'. Player preference is saved in ESX metadata.
     InventoryMode = 'both',
     DefaultInventoryMode = 'radial',
-    SettingsCommand = 'inventarioconfig', -- Opens the inventory appearance preferences.
+    SettingsCommand = 'inventoryconfig', -- Opens the inventory appearance preferences.
     BackpackSlots = 4, -- Visual compartments of the existing ESX inventory, not extra items/weight.
     ItemImageUrl = 'nui://esx_inventory/web/images/%s.png',
     -- Packs: default, photoreal, artwork, outline, minimal, monochrome, pixel, neon, retro. Use local for local images.
