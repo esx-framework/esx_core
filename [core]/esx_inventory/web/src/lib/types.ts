@@ -40,6 +40,13 @@ export interface DragState {
 
 export type LocaleMap = Record<string, string>
 
+export type InventoryView = "radial" | "grid"
+export interface ViewConfig {
+  allowed: InventoryView[]
+  mode: InventoryView
+  baseMaxWeight: number
+}
+
 export const DEFAULT_LOCALE: LocaleMap = {
   inventory: "Inventory",
   storage: "Storage",
@@ -57,6 +64,24 @@ export const DEFAULT_LOCALE: LocaleMap = {
   iconStyle: "Icon style",
   defaultIconStyle: "Server default",
   localIconStyle: "Local images",
+  radial: "Radial",
+  grid: "Grid",
+  backpack: "Backpack",
+  character: "Character",
+  selectedItem: "Selected item",
+  selectItem: "Select item",
+  close: "Close",
+  moveToBackpack: "Move to backpack",
+  moveToCharacter: "Move to character",
+  previousPage: "Previous page",
+  nextPage: "Next page",
+  quickAccess: "Quick access",
+  emptySlot: "Empty slot",
+  actions: "Actions",
+  preferences: "Inventory preferences",
+  inventoryView: "Inventory view",
+  serverControlled: "Configured by the server",
+  loadingPlayers: "Loading players…",
 }
 
 export const THEME_VARIABLES: Record<string, string> = {

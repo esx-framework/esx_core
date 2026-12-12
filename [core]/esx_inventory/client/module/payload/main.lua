@@ -21,7 +21,12 @@ end
 local function ensureItems()
     local data = ESX.PlayerData
 
-    if not itemsBySlot or data.inventory ~= cachedInventory or data.loadout ~= cachedLoadout or data.accounts ~= cachedAccounts then
+    if
+        not itemsBySlot
+        or data.inventory ~= cachedInventory
+        or data.loadout ~= cachedLoadout
+        or data.accounts ~= cachedAccounts
+    then
         Inventory.buildItems()
     end
 end
@@ -88,7 +93,9 @@ function Inventory.buildItems()
 
         owned.item_weapon[weapon.name] = weapon
 
-        local label = weapon.ammo and ('%s [%s %s]'):format(weapon.label, weapon.ammo, TranslateCap('ammo_rounds')) or weapon.label
+        local label = weapon.ammo
+                and ('%s [%s %s]'):format(weapon.label, weapon.ammo, TranslateCap('ammo_rounds'))
+            or weapon.label
 
         items[#items + 1] = {
             type = 'item_weapon',
@@ -155,6 +162,23 @@ function Inventory.buildLocale()
         iconStyle = TranslateCap('icon_style'),
         defaultIconStyle = TranslateCap('default_icon_style'),
         localIconStyle = TranslateCap('local_icon_style'),
+        radial = TranslateCap('view_radial'),
+        grid = TranslateCap('view_grid'),
+        backpack = TranslateCap('backpack'),
+        character = TranslateCap('character'),
+        selectedItem = TranslateCap('selected_item'),
+        selectItem = TranslateCap('select_item'),
+        close = TranslateCap('close_inventory'),
+        moveToBackpack = TranslateCap('move_to_backpack'),
+        moveToCharacter = TranslateCap('move_to_character'),
+        previousPage = TranslateCap('previous_page'),
+        nextPage = TranslateCap('next_page'),
+        quickAccess = TranslateCap('quick_access'),
+        emptySlot = TranslateCap('empty_slot'),
+        preferences = TranslateCap('inventory_preferences'),
+        inventoryView = TranslateCap('inventory_view'),
+        serverControlled = TranslateCap('server_controlled'),
+        loadingPlayers = TranslateCap('loading_players'),
     }
 end
 
@@ -164,5 +188,10 @@ function Inventory.buildTheme()
 end
 
 function Inventory.buildIconConfig()
-    return { defaultPack = Config.ItemIconPack, allowPlayerSelection = Config.AllowPlayerIconPack == true, aliases = Config.ItemIconAliases, overrides = Config.ItemIconOverrides }
+    return {
+        defaultPack = Config.ItemIconPack,
+        allowPlayerSelection = Config.AllowPlayerIconPack == true,
+        aliases = Config.ItemIconAliases,
+        overrides = Config.ItemIconOverrides,
+    }
 end

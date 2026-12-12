@@ -29,6 +29,7 @@ client_scripts {
 
 server_scripts {
     'server/main.lua',
+    'server/module/view/main.lua',
     'server/module/storage/main.lua',
 }
 

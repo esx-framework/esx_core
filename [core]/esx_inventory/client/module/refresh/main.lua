@@ -245,7 +245,7 @@ end)
 OnPlayerData = function(key)
     if key == 'inventory' or key == 'loadout' then
         scheduleRefresh()
-    elseif key == 'accounts' then
+    elseif key == 'accounts' or key == 'maxWeight' then
         Inventory.invalidateItems()
 
         if Inventory.isOpen then

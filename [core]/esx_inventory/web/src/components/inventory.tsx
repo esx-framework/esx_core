@@ -1,19 +1,11 @@
-/*
- * SPDX-License-Identifier: GPL-3.0-only
- * Copyright (C) 2022-2026 ESX Framework
- */
-
-"use client"
-
+/* SPDX-License-Identifier: GPL-3.0-only */
 import type React from "react"
-
-import InventorySlot from "./inventory-slot"
+import InventorySlot, { type InventorySlotProps } from "./inventory-slot"
 import { itemKey, type InventoryItem } from "@/lib/types"
-import { Weight } from "lucide-react"
 
-interface InventoryProps {
+export interface InventoryProps {
   title: string
-  icon: React.ReactNode
+  icon?: React.ReactNode
   items: InventoryItem[]
   weightLabel: string
   maxWeight: number
@@ -22,110 +14,95 @@ interface InventoryProps {
   panel: "left" | "right"
   onSlotPointerDown: (item: InventoryItem, from: "left" | "right", e: React.PointerEvent) => void
   onUseItem?: (item: InventoryItem) => void
-  onGiveItem?: (item: InventoryItem) => void
+  onGiveToPlayer?: (item: InventoryItem, playerId: number, mode: "item" | "ammo") => void
+  amount?: number
+  setAmount?: (value: number) => void
+  amountLabel?: string
+  loadingPlayersLabel?: string
+  noPlayersLabel?: string
+  onStore?: (item: InventoryItem) => void
+  storeLabel?: string
   onDropItem?: (item: InventoryItem) => void
+  onTransfer?: (item: InventoryItem) => void
   canDropItem?: (item: InventoryItem) => boolean
   dropLabel?: string
   useLabel?: string
   giveLabel?: string
+  giveAmmoLabel?: string
+  transferLabel?: string
+  emptyLabel?: string
   slotCount?: number
+  slotOffset?: number
   maxVisibleRows?: number
   hotbarSlots?: number
 }
 
-export default function Inventory({
-  title,
-  icon,
-  items,
-  weightLabel,
-  maxWeight,
-  selectedItem,
-  setSelectedItem,
-  panel,
-  onSlotPointerDown,
-  onUseItem,
-  onGiveItem,
-  onDropItem,
-  canDropItem,
-  dropLabel = "Drop",
-  useLabel = "Use",
-  giveLabel = "Give",
-  slotCount = 25,
-  maxVisibleRows = 4,
-  hotbarSlots = 0,
-}: InventoryProps) {
+export function slotProps(props: InventoryProps, item: InventoryItem | null, index: number): InventorySlotProps {
+  return {
+    item,
+    panel: props.panel,
+    slotIndex: index,
+    isSelected: !!item && itemKey(item) === props.selectedItem,
+    onSelect: () => item && props.setSelectedItem(itemKey(item)),
+    onPointerDown: (event) => item && props.onSlotPointerDown(item, props.panel, event),
+    onUse: item?.usable && props.onUseItem ? () => props.onUseItem!(item) : undefined,
+    onGive:
+      item?.canRemove && props.onGiveToPlayer ? (target) => props.onGiveToPlayer!(item, target, "item") : undefined,
+    onGiveAmmo:
+      item?.type === "item_weapon" && (item.ammo ?? 0) > 0 && props.onGiveToPlayer
+        ? (target) => props.onGiveToPlayer!(item, target, "ammo")
+        : undefined,
+    amount: props.amount,
+    setAmount: props.setAmount,
+    amountLabel: props.amountLabel,
+    loadingPlayersLabel: props.loadingPlayersLabel,
+    noPlayersLabel: props.noPlayersLabel,
+    onStore: item?.canRemove && item.type === "item_standard" && props.onStore ? () => props.onStore!(item) : undefined,
+    storeLabel: props.storeLabel,
+    onDropItem:
+      item?.canRemove && props.onDropItem && (!props.canDropItem || props.canDropItem(item))
+        ? () => props.onDropItem!(item)
+        : undefined,
+    onTransfer: item && props.onTransfer ? () => props.onTransfer!(item) : undefined,
+    useLabel: props.useLabel,
+    giveLabel: props.giveLabel,
+    giveAmmoLabel: props.giveAmmoLabel,
+    dropLabel: props.dropLabel,
+    transferLabel: props.transferLabel,
+    emptyLabel: props.emptyLabel,
+    isHotbarSlot: index < (props.hotbarSlots ?? 0),
+  }
+}
+
+export default function Inventory(props: InventoryProps) {
+  const { title, items, weightLabel, maxWeight, slotCount = 25, slotOffset = 0 } = props
   const totalWeight = items.reduce((sum, item) => sum + item.weight * item.count, 0)
-  const weightPercentage = maxWeight > 0 ? Math.min((totalWeight / maxWeight) * 100, 100) : 0
-
-  const totalSlots = items.reduce(
-    (count, item) => (Number.isInteger(item.slot) && item.slot >= count ? item.slot + 1 : count),
-    slotCount
-  )
-
-  const slots = Array.from({ length: totalSlots }, (_, i) => {
-    return items.find((item) => item.slot === i) || null
-  })
-
-  const maxVisibleSlots = maxVisibleRows * 5
-  const needsScrolling = totalSlots > maxVisibleSlots
-
   return (
-    <div className="w-full">
-      <div className="mb-4 p-4 rounded-2xl bg-dark/90 backdrop-blur-xl">
-        <div className="flex justify-between items-center mb-2">
-          <div className="flex items-center gap-2">
-            <Weight className="w-4 h-4 text-brand" />
-            <span className="text-sm font-medium text-light">{weightLabel}</span>
-          </div>
-          <span className="text-sm font-semibold text-lightest">
-            {totalWeight.toFixed(1)} / {maxWeight}
-          </span>
-        </div>
-        <div className="h-3 bg-darkest rounded-full overflow-hidden">
-          <div
-            className="h-full rounded-full bg-brand transition-all duration-300"
-            style={{ width: `${weightPercentage}%` }}
-          />
-        </div>
-      </div>
-
-      <div className="p-6 rounded-2xl bg-dark/90 backdrop-blur-2xl shadow-2xl relative">
-        <div className="flex items-center justify-center gap-2 mb-4">
-          <div className="text-brand">{icon}</div>
-          <h2 className="text-xl font-bold text-lightest">{title}</h2>
-        </div>
-
-        <div
-          className={`grid grid-cols-5 gap-2 pt-2 pl-2 ${needsScrolling ? "max-h-80 overflow-y-auto pr-2 pb-2 inventory-scroll" : ""}`}
-          style={needsScrolling ? {
-            maxHeight: `${maxVisibleRows * 80 + (maxVisibleRows - 1) * 8 + 16}px`,
-            scrollbarWidth: "none"
-          } : {}}
-        >
-          {slots.map((item, index) => (
-            <InventorySlot
-              key={index}
-              item={item}
-              panel={panel}
-              isSelected={item !== null && itemKey(item) === selectedItem}
-              onSelect={() => item && setSelectedItem(itemKey(item) === selectedItem ? null : itemKey(item))}
-              onPointerDown={(e) => item && onSlotPointerDown(item, panel, e)}
-              onUse={
-                item && onUseItem && item.usable
-                  ? () => onUseItem(item)
-                  : undefined
-              }
-              onGive={item && onGiveItem ? () => onGiveItem(item) : undefined}
-              onDropItem={item && onDropItem && (!canDropItem || canDropItem(item)) ? () => onDropItem(item) : undefined}
-              useLabel={useLabel}
-              giveLabel={giveLabel}
-              dropLabel={dropLabel}
-              slotIndex={index}
-              isHotbarSlot={panel === "left" && index < hotbarSlots}
-            />
-          ))}
+    <section className="inventory-grid-panel" aria-label={title}>
+      <header>
+        <h2>
+          {props.icon}
+          {title}
+        </h2>
+        <span>
+          {items.length} / {slotCount}
+        </span>
+      </header>
+      <div className="inventory-weight" aria-label={weightLabel}>
+        <span>
+          {totalWeight.toFixed(2)} / {maxWeight} kg
+        </span>
+        <div role="progressbar" aria-valuenow={totalWeight} aria-valuemin={0} aria-valuemax={maxWeight || undefined}>
+          <i style={{ width: `${maxWeight > 0 ? Math.min(100, (totalWeight / maxWeight) * 100) : 0}%` }} />
         </div>
       </div>
-    </div>
+      <div className="inventory-grid inventory-scroll">
+        {Array.from({ length: slotCount }, (_, n) => {
+          const index = n + slotOffset
+          const item = items.find((item) => item.slot === index) ?? null
+          return <InventorySlot key={index} {...slotProps(props, item, index)} />
+        })}
+      </div>
+    </section>
   )
 }

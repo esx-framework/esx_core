@@ -14,8 +14,7 @@ export interface DropHandlers {
   onMoveWithin: (item: InventoryItem, targetSlot: number) => void
   onPutToStorage: (item: InventoryItem) => void
   onTakeFromStorage: (item: InventoryItem) => void
-  onUse: (item: InventoryItem) => void
-  onGive: (item: InventoryItem) => void
+  onAssignHotbar: (item: InventoryItem, index: number) => void
 }
 
 interface PendingDrag {
@@ -52,13 +51,10 @@ export function useDrag(enabled: boolean, handlers: DropHandlers) {
 
       const h = handlersRef.current
 
-      if (zone === "use") {
-        if (pending.from === "left") h.onUse(pending.item)
-        return
-      }
-
-      if (zone === "give") {
-        if (pending.from === "left") h.onGive(pending.item)
+      if (zone.startsWith("hotbar:")) {
+        const index = Number(zone.split(":")[1])
+        if (pending.from === "left" && Number.isInteger(index) && index >= 1 && index <= 5)
+          h.onAssignHotbar(pending.item, index)
         return
       }
 
@@ -99,9 +95,12 @@ export function useDrag(enabled: boolean, handlers: DropHandlers) {
 
     window.addEventListener("pointermove", onPointerMove)
     window.addEventListener("pointerup", onPointerUp)
+    window.addEventListener("pointercancel", clearDrag)
     return () => {
+      clearDrag()
       window.removeEventListener("pointermove", onPointerMove)
       window.removeEventListener("pointerup", onPointerUp)
+      window.removeEventListener("pointercancel", clearDrag)
     }
   }, [enabled])
 

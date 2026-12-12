@@ -10,6 +10,44 @@ end
 local SLOT_KVP <const> = 'esx_inventory:slots'
 local slotMap = {} ---@type table<string, number>
 local slotsChanged = false
+local hotbarMap = {}
+
+do
+    local stored = GetResourceKvpString('esx_inventory:hotbar')
+    local ok, decoded = pcall(json.decode, stored or '{}')
+    if ok and type(decoded) == 'table' then
+        hotbarMap = decoded
+    end
+end
+
+function Inventory.getHotbarMap()
+    return hotbarMap
+end
+
+function Inventory.saveHotbarMap(slots)
+    local updated = {}
+    for i = 1, 5 do
+        local key = slots[tostring(i)]
+        if type(key) == 'string' and #key < 160 then
+            updated[tostring(i)] = key
+        end
+    end
+    hotbarMap = updated
+    SetResourceKvp('esx_inventory:hotbar', json.encode(hotbarMap))
+end
+
+function Inventory.getHotbarItem(index)
+    local key = hotbarMap[tostring(index)]
+    if not key then
+        return Inventory.getItemInSlot(index - 1)
+    end
+    local items = Inventory.buildItems()
+    for i = 1, #items do
+        if Inventory.itemKey(items[i].type, items[i].name) == key then
+            return items[i]
+        end
+    end
+end
 
 do
     local stored = GetResourceKvpString(SLOT_KVP)

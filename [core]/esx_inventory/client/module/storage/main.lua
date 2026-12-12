@@ -55,7 +55,8 @@ local function applyStorageOps(storage, ops)
                     weight = type(op.weight) == 'number' and op.weight or 0,
                     usable = false,
                     canRemove = true,
-                    image = type(op.image) == 'string' and op.image or Config.ItemImageUrl:format(op.name),
+                    image = type(op.image) == 'string' and op.image
+                        or Config.ItemImageUrl:format(op.name),
                 }
             end
         elseif op.op == 'remove' then
@@ -84,9 +85,7 @@ RegisterNetEvent('esx_inventory:openStorage', function(storage)
     if Inventory.isOpen then
         Inventory.pushState()
     else
-        Inventory.open()
-
-        if not Inventory.isOpen then
+        if not Inventory.open() then
             Inventory.currentStorage = nil
             TriggerServerEvent('esx_inventory:storageClosed')
         end
@@ -94,7 +93,12 @@ RegisterNetEvent('esx_inventory:openStorage', function(storage)
 end)
 
 RegisterNetEvent('esx_inventory:refreshStorage', function(storage)
-    if not Inventory.isOpen or not Inventory.currentStorage or type(storage) ~= 'table' or storage.id ~= Inventory.currentStorage.id then
+    if
+        not Inventory.isOpen
+        or not Inventory.currentStorage
+        or type(storage) ~= 'table'
+        or storage.id ~= Inventory.currentStorage.id
+    then
         return
     end
 

@@ -1,33 +1,42 @@
-/*
- * SPDX-License-Identifier: GPL-3.0-only
- * Copyright (C) 2022-2026 ESX Framework
- */
-
-"use client"
-
+/* SPDX-License-Identifier: GPL-3.0-only */
 import type React from "react"
-import { useState, useRef } from "react"
+import { useState } from "react"
 import { createPortal } from "react-dom"
-import { Package, Gift, Trash2, ArrowDownToLine } from "lucide-react"
-
+import { ArrowRightLeft, Crosshair, Gift, Package, Trash2 } from "lucide-react"
 import type { InventoryItem } from "@/lib/types"
 import ItemImage from "./item-image"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem } from "./ui/dropdown-menu"
+import RecipientMenu from "./recipient-menu"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu"
 
-interface InventorySlotProps {
+export interface InventorySlotProps {
   item: InventoryItem | null
   panel: "left" | "right"
   isSelected: boolean
   onSelect: () => void
   onPointerDown: (e: React.PointerEvent) => void
   onUse?: () => void
-  onGive?: () => void
+  onGive?: (target: number) => void
+  onGiveAmmo?: (target: number) => void
+  amount?: number
+  setAmount?: (value: number) => void
+  amountLabel?: string
+  loadingPlayersLabel?: string
+  noPlayersLabel?: string
+  onStore?: () => void
+  storeLabel?: string
   onDropItem?: () => void
+  onTransfer?: () => void
   useLabel?: string
   giveLabel?: string
+  giveAmmoLabel?: string
   dropLabel?: string
+  transferLabel?: string
+  emptyLabel?: string
   slotIndex?: number
   isHotbarSlot?: boolean
+  variant?: "grid" | "radial" | "quick" | "orbit"
+  shortcut?: number
+  dropZone?: string
 }
 
 export default function InventorySlot({
@@ -38,180 +47,165 @@ export default function InventorySlot({
   onPointerDown,
   onUse,
   onGive,
+  onGiveAmmo,
+  amount = 1,
+  setAmount,
+  amountLabel = "Amount",
+  loadingPlayersLabel = "Loading players…",
+  noPlayersLabel = "No nearby players",
+  onStore,
+  storeLabel = "Storage",
   onDropItem,
+  onTransfer,
   useLabel = "Use",
   giveLabel = "Give",
-  dropLabel = "Drop",
-  slotIndex,
+  giveAmmoLabel = "Give ammo",
+  dropLabel = "Throw",
+  transferLabel = "Transfer",
+  emptyLabel = "Empty slot",
+  slotIndex = 0,
   isHotbarSlot = false,
+  variant = "grid",
+  shortcut,
+  dropZone,
 }: InventorySlotProps) {
-  const slotRef = useRef<HTMLDivElement>(null)
-
-  const [isHovered, setIsHovered] = useState(false)
-  const [contextMenuOpen, setContextMenuOpen] = useState(false)
-  const [contextMenuPosition, setContextMenuPosition] = useState({ x: 0, y: 0 })
-
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button === 2) e.preventDefault()
-  }
-
-  const handleContextMenu = (e: React.MouseEvent) => {
-    if (!item) return
-    e.preventDefault()
-    setContextMenuPosition({ x: e.clientX, y: e.clientY })
-    setContextMenuOpen(true)
-  }
-
-  const getSlotClassName = () => {
-    const baseClasses = "aspect-square rounded-xl cursor-pointer transition-all duration-200 bg-mid/90 backdrop-blur-xl border-2 relative"
-
-    let borderClasses = "border-light/20 hover:border-light/40"
-    if (isSelected) {
-      borderClasses = "border-brand/80 scale-105"
-    } else if (isHotbarSlot) {
-      borderClasses = "border-brand/45"
-    }
-
-    const hoverClasses = item ? "hover:scale-105" : ""
-
-    return `${baseClasses} ${borderClasses} ${hoverClasses}`
-  }
-
-  const renderItemContent = () => {
-    if (!item) return null
-
-    return (
-      <>
-        <div className="absolute inset-0 p-2 flex items-center justify-center">
-          <ItemImage item={item} className="w-full h-full object-contain drop-shadow-lg" />
-        </div>
-
-        <div className="absolute top-1 left-1 right-1">
-          <div className="bg-darkest/90 backdrop-blur-sm px-1.5 py-0.5 rounded">
-            <span className="text-[10px] font-semibold text-lightest truncate block">
-              {item.label}
-            </span>
-          </div>
-        </div>
-
-        {item.count > 1 && (
-          <div className="absolute bottom-1 right-1 bg-darkest/90 backdrop-blur-sm px-2 py-0.5 rounded-md border border-brand/30">
-            <span className="text-xs font-bold text-brand">{item.count}</span>
-          </div>
-        )}
-
-        <div className="absolute inset-0 bg-gradient-to-t from-brand/10 to-transparent opacity-0 hover:opacity-100 transition-opacity rounded-xl" />
-      </>
-    )
-  }
-
-  const renderHotbarNumber = () => {
-    if (!isHotbarSlot || typeof slotIndex !== "number") return null
-
-    return (
-      <div className="absolute top-1 right-1 bg-brand/80 backdrop-blur-sm w-5 h-5 rounded-full flex items-center justify-center border border-brand">
-        <span className="text-[10px] font-bold text-darkest">{slotIndex + 1}</span>
-      </div>
-    )
-  }
-
-  const renderTooltip = () => {
-    if (!isHovered || !item || typeof document === "undefined") return null
-
-    return createPortal(
-      <div
-        className="fixed w-48 p-3 bg-darkest/95 backdrop-blur-xl border border-brand/30 rounded-lg shadow-2xl pointer-events-none z-[10000]"
-        style={{
-          left: slotRef.current ? `${slotRef.current.getBoundingClientRect().left}px` : "0px",
-          top: slotRef.current ? `${slotRef.current.getBoundingClientRect().bottom + 4}px` : "0px"
-        }}
-      >
-        <p className="text-xs text-lightest leading-relaxed">{item.description ?? item.label}</p>
-        <div className="mt-2 pt-2 border-t border-light/10">
-          <p className="text-[11px] text-light">{item.weight} kg</p>
-        </div>
-      </div>,
-      document.body
-    )
-  }
-
-  const renderContextMenu = () => {
-    if (!item || !contextMenuOpen) return null
-
-    return (
-      <DropdownMenu open={contextMenuOpen} onOpenChange={setContextMenuOpen}>
-        <DropdownMenuContent
-          className="bg-dark/95 backdrop-blur-xl border-light/20 rounded-xl z-[9999]"
-          style={{
-            position: "fixed",
-            left: `${contextMenuPosition.x}px`,
-            top: `${contextMenuPosition.y}px`,
-          }}
-        >
-          {onUse && (
-            <DropdownMenuItem
-              onClick={() => {
-                onUse()
-                setContextMenuOpen(false)
-              }}
-              className="text-lightest hover:bg-brand/20 focus:bg-brand/20 cursor-pointer"
-            >
-              <Package className="w-4 h-4 mr-2" />
-              {useLabel}
-            </DropdownMenuItem>
-          )}
-          {onGive && (
-            <DropdownMenuItem
-              onClick={() => {
-                onGive()
-                setContextMenuOpen(false)
-              }}
-              className="text-lightest hover:bg-brand/20 focus:bg-brand/20 cursor-pointer"
-            >
-              <Gift className="w-4 h-4 mr-2" />
-              {giveLabel}
-            </DropdownMenuItem>
-          )}
-          {onDropItem && (
-            <DropdownMenuItem
-              onClick={() => {
-                onDropItem()
-                setContextMenuOpen(false)
-              }}
-              className="text-lightest hover:bg-brand/20 focus:bg-brand/20 cursor-pointer"
-            >
-              {dropLabel === "Take" ? (
-                <ArrowDownToLine className="w-4 h-4 mr-2" />
-              ) : (
-                <Trash2 className="w-4 h-4 mr-2" />
-              )}
-              {dropLabel}
-            </DropdownMenuItem>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    )
-  }
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const entries = [
+    { action: onStore, label: storeLabel, Icon: ArrowRightLeft },
+    { action: onTransfer, label: transferLabel, Icon: ArrowRightLeft },
+    { action: onDropItem, label: dropLabel, Icon: Trash2 },
+  ].filter((entry) => entry.action)
+  const maximumAmount = Math.max(item?.count ?? 1, onGiveAmmo ? (item?.ammo ?? 0) : 0)
 
   return (
     <>
-      <div
-        ref={slotRef}
-        data-drop={`slot:${panel}:${slotIndex}`}
+      <button
+        type="button"
+        className={`inventory-slot slot-${variant}${isSelected ? " is-selected" : ""}`}
+        data-drop={dropZone ?? `slot:${panel}:${slotIndex}`}
+        data-item={item?.name}
+        aria-pressed={isSelected}
+        aria-label={item ? `${item.label} ×${item.count}` : `${emptyLabel} ${slotIndex + 1}`}
+        title={item ? `${item.description ?? item.label} · ${item.weight} kg` : emptyLabel}
         onClick={() => item && onSelect()}
-        onMouseDown={handleMouseDown}
+        onDoubleClick={onUse}
         onPointerDown={onPointerDown}
-        onContextMenu={handleContextMenu}
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
-        className={getSlotClassName()}
+        onContextMenu={(event) => {
+          event.preventDefault()
+          if (!item) return
+          onSelect()
+          setMenu({ x: event.clientX, y: event.clientY })
+        }}
+        onKeyDown={(event) => {
+          if (item && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
+            event.preventDefault()
+            const rect = event.currentTarget.getBoundingClientRect()
+            setMenu({ x: rect.left, y: rect.bottom })
+          }
+        }}
       >
-        {renderItemContent()}
-        {renderHotbarNumber()}
-      </div>
-
-      {renderTooltip()}
-      {renderContextMenu()}
+        <span className={`slot-number${isHotbarSlot || shortcut ? " is-shortcut" : ""}`}>
+          {shortcut ?? slotIndex + 1}
+        </span>
+        {item && (
+          <>
+            <span className="slot-count">×{item.count.toLocaleString()}</span>
+            <ItemImage item={item} className="slot-image" />
+            <span className="slot-label">{item.label}</span>
+          </>
+        )}
+      </button>
+      {item &&
+        menu &&
+        createPortal(
+          <DropdownMenu
+            open
+            onOpenChange={(open) => {
+              if (!open) setMenu(null)
+            }}
+          >
+            <DropdownMenuTrigger asChild>
+              <button
+                aria-label={item.label}
+                style={{ position: "fixed", left: menu.x, top: menu.y, width: 1, height: 1, opacity: 0 }}
+              />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              className="item-context-menu"
+              align="start"
+              sideOffset={2}
+              collisionPadding={12}
+              onCloseAutoFocus={(event) => event.preventDefault()}
+            >
+              <div className="context-item-name">{item.label}</div>
+              {setAmount && (
+                <label className="context-quantity">
+                  {amountLabel}
+                  <input
+                    type="number"
+                    min={1}
+                    max={maximumAmount}
+                    value={Math.min(amount, maximumAmount)}
+                    onChange={(event) =>
+                      setAmount(Math.min(maximumAmount, Math.max(1, Math.floor(Number(event.target.value)) || 1)))
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key !== "Escape") event.stopPropagation()
+                    }}
+                  />
+                </label>
+              )}
+              {onUse && (
+                <DropdownMenuItem
+                  onSelect={() => {
+                    onUse()
+                    setMenu(null)
+                  }}
+                >
+                  <Package />
+                  {useLabel}
+                </DropdownMenuItem>
+              )}
+              {onGive && (
+                <RecipientMenu
+                  label={giveLabel}
+                  icon={<Gift />}
+                  loadingLabel={loadingPlayersLabel}
+                  emptyLabel={noPlayersLabel}
+                  onGive={(target) => {
+                    onGive(target)
+                    setMenu(null)
+                  }}
+                />
+              )}
+              {onGiveAmmo && (
+                <RecipientMenu
+                  label={giveAmmoLabel}
+                  icon={<Crosshair />}
+                  loadingLabel={loadingPlayersLabel}
+                  emptyLabel={noPlayersLabel}
+                  onGive={(target) => {
+                    onGiveAmmo(target)
+                    setMenu(null)
+                  }}
+                />
+              )}
+              {entries.map(({ action, label, Icon }) => (
+                <DropdownMenuItem
+                  key={label}
+                  onSelect={() => {
+                    action?.()
+                    setMenu(null)
+                  }}
+                >
+                  <Icon />
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>,
+          document.body,
+        )}
     </>
   )
 }

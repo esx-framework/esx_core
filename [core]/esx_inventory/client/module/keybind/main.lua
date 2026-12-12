@@ -8,6 +8,11 @@ if not Inventory then
 end
 
 local activeWeaponControls = {}
+if Config.SettingsCommand then
+    RegisterCommand(Config.SettingsCommand, function()
+        Inventory.openSettings()
+    end, false)
+end
 local suppressingWeaponControls = false
 local weaponControls = {
     ['1'] = 157,
@@ -41,7 +46,14 @@ local function suppressWeaponShortcut(keybind)
             for binding, weaponControl in pairs(activeWeaponControls) do
                 DisableControlAction(0, weaponControl, true)
 
-                if not binding:isControlPressed() or binding.disabled or not ESX.PlayerLoaded or ESX.PlayerData.dead or Inventory.isOpen or IsPauseMenuActive() then
+                if
+                    not binding:isControlPressed()
+                    or binding.disabled
+                    or not ESX.PlayerLoaded
+                    or ESX.PlayerData.dead
+                    or Inventory.isOpen
+                    or IsPauseMenuActive()
+                then
                     activeWeaponControls[binding] = nil
                 end
             end
@@ -59,7 +71,7 @@ xLib.addKeybind({
     defaultMapper = 'keyboard',
     defaultKey = 'F2',
     onPressed = function()
-        if Inventory.isOpen then
+        if Inventory.isOpen or Inventory.isOpening then
             Inventory.close(false)
         else
             Inventory.open()
@@ -67,7 +79,7 @@ xLib.addKeybind({
     end,
 })
 
-for i = 1, Config.HotbarSlots do
+for i = 1, math.max(Config.HotbarSlots, Config.InventoryMode and 8 or 0) do
     xLib.addKeybind({
         name = ('hotbar%s'):format(i),
         description = TranslateCap('keymap_hotbar', i),
@@ -78,6 +90,12 @@ for i = 1, Config.HotbarSlots do
                 return
             end
 
+            local limit = Config.InventoryMode and (Inventory.viewMode == 'radial' and 8 or 5)
+                or Config.HotbarSlots
+            if i > limit then
+                return
+            end
+
             if not ESX.PlayerLoaded or ESX.PlayerData.dead then
                 return
             end
@@ -85,7 +103,8 @@ for i = 1, Config.HotbarSlots do
             suppressWeaponShortcut(self)
 
             local targetSlot = i - 1
-            local item = Inventory.getItemInSlot(targetSlot)
+            local item = Inventory.viewMode == 'grid' and Inventory.getHotbarItem(i)
+                or Inventory.getItemInSlot(targetSlot)
 
             if item then
                 Inventory.useItem(item.type, item.name)
