@@ -147,12 +147,33 @@ function Core.PlayerClass.AttachBase(self)
             return false
         end
 
-        local entityHeading = getCoordinateHeading(coordinates)
+        -- Normalize coordinates to floats before invoking natives.
+        local x <const>, y <const>, z <const> =
+            coordinates.x + 0.0,
+            coordinates.y + 0.0,
+            coordinates.z + 0.0
 
-        SetEntityCoords(ped, coordinates.x, coordinates.y, coordinates.z, false, false, false, false)
+        local entityHeading <const> = getCoordinateHeading(coordinates) + 0.0
+
+        SetEntityCoords(
+            ped,
+            x,
+            y,
+            z,
+            false,
+            false,
+            false,
+            false
+        )
         SetEntityHeading(ped, entityHeading)
 
-        updateCachedCoordinates(self, coordinates.x, coordinates.y, coordinates.z, entityHeading)
+        updateCachedCoordinates(
+            self,
+            x,
+            y,
+            z,
+            entityHeading
+        )
         rememberCoordinates(self.coords)
     end
 

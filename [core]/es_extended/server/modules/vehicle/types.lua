@@ -29,9 +29,9 @@ local configuredTypes = {}
 
 for model, vehicleType in pairs(Config.VehicleTypeOverrides or {}) do
     assert(Core.IsValidVehicleType(vehicleType), ('Invalid configured vehicle type for %s'):format(model))
-    model = type(model) == 'string' and joaat(model) or model
-    assert(type(model) == 'number', 'Vehicle type overrides require a model name or hash')
-    configuredTypes[model] = vehicleType
+    local normalizedModel = type(model) == 'string' and joaat(model) or model
+    assert(type(normalizedModel) == 'number', 'Vehicle type overrides require a model name or hash')
+    configuredTypes[normalizedModel] = vehicleType
 end
 
 function Core.GetConfiguredVehicleType(model)
@@ -264,11 +264,11 @@ local function restoreVehicleTypes()
     end
 
     for model, vehicleType in pairs(decoded.types) do
-        model = tonumber(model)
+        local normalizedModel = tonumber(model)
 
-        if model and not configuredTypes[model] and Core.IsValidVehicleType(vehicleType) then
-            Core.vehicleTypesByModel[model] = vehicleType
-            storedTypes[tostring(model)] = vehicleType
+        if normalizedModel and not configuredTypes[normalizedModel] and Core.IsValidVehicleType(vehicleType) then
+            Core.vehicleTypesByModel[normalizedModel] = vehicleType
+            storedTypes[tostring(normalizedModel)] = vehicleType
         end
     end
 end
@@ -441,7 +441,7 @@ AddEventHandler('esx:playerDropped', function(playerId)
 end)
 
 ---@param model string|number
----@param player? number
+---@param player? number|string|function
 ---@param cb function?
 ---@return string?
 ---@diagnostic disable-next-line: duplicate-set-field
@@ -454,6 +454,8 @@ function ESX.GetVehicleType(model, player, cb)
     elseif cb and not ESX.IsFunctionReference(cb) then
         cb = nil
     end
+
+    player = tonumber(player)
 
     local promise = not cb and promise.new()
 
