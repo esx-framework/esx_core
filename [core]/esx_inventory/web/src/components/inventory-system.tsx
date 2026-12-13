@@ -22,6 +22,7 @@ import {
   saveIconPreference,
 } from "@/lib/item-images"
 import { fetchNui } from "@/lib/nui"
+import { assignHotbar, normalizeHotbar, type HotbarMap } from "@/lib/hotbar"
 import { useDrag } from "@/hooks/use-drag"
 import {
   DEFAULT_LOCALE,
@@ -49,7 +50,7 @@ export default function InventorySystem() {
   const [baseSlotCount, setBaseSlotCount] = useState(25)
   const [baseMaxWeight, setBaseMaxWeight] = useState(0)
   const [backpackSlots, setBackpackSlots] = useState(4)
-  const [hotbar, setHotbar] = useState<Record<string, string>>({})
+  const [hotbar, setHotbar] = useState<HotbarMap>({})
   const [items, setItems] = useState<InventoryItem[]>([])
   const [slotCount, setSlotCount] = useState(25)
   const [maxWeight, setMaxWeight] = useState(0)
@@ -68,6 +69,8 @@ export default function InventorySystem() {
 
   const itemsRef = useRef<InventoryItem[]>([])
   itemsRef.current = items
+  const hotbarRef = useRef(hotbar)
+  hotbarRef.current = hotbar
 
   const t = useCallback((key: string) => locale[key] ?? DEFAULT_LOCALE[key] ?? key, [locale])
 
@@ -122,7 +125,12 @@ export default function InventorySystem() {
         setVisible(data.action === "open")
         setSettingsVisible(data.action === "settings")
       } else if (data.action === "state") {
-        setItems(Array.isArray(data.items) ? data.items : [])
+        const incomingItems = Array.isArray(data.items) ? data.items : []
+        const incomingHotbar = normalizeHotbar(incomingItems, data.hotbar ?? hotbarRef.current)
+        itemsRef.current = incomingItems
+        hotbarRef.current = incomingHotbar
+        setItems(incomingItems)
+        setHotbar(incomingHotbar)
         setSelectedLeft((current) =>
           Array.isArray(data.items) && data.items.some((item: InventoryItem) => itemKey(item) === current)
             ? current
@@ -135,7 +143,6 @@ export default function InventorySystem() {
         if (typeof data.baseSlotCount === "number") setBaseSlotCount(data.baseSlotCount)
         if (typeof data.baseMaxWeight === "number") setBaseMaxWeight(data.baseMaxWeight)
         if (typeof data.backpackSlots === "number") setBackpackSlots(data.backpackSlots)
-        if (data.hotbar && typeof data.hotbar === "object") setHotbar(data.hotbar)
         setStorage(data.storage && typeof data.storage === "object" ? data.storage : null)
       } else if (data.action === "close") {
         resetView()
@@ -222,6 +229,7 @@ export default function InventorySystem() {
         if (occupant && itemKey(i) === itemKey(occupant)) return { ...i, slot: live.slot }
         return i
       })
+      itemsRef.current = updated
       setItems(updated)
       saveSlots(updated)
     },
@@ -264,13 +272,29 @@ export default function InventorySystem() {
     setChangingView(false)
   }
 
+  const saveHotbar = useCallback((updated: HotbarMap) => {
+    if (Array.from({ length: 5 }, (_, n) => String(n + 1)).every((slot) => hotbarRef.current[slot] === updated[slot]))
+      return
+    hotbarRef.current = updated
+    setHotbar(updated)
+    fetchNui("saveHotbar", { slots: updated })
+  }, [])
+
   const handleHotbarAssign = useCallback(
     (item: InventoryItem, index: number) => {
-      const updated = { ...hotbar, [index]: itemKey(item) }
-      setHotbar(updated)
-      fetchNui("saveHotbar", { slots: updated })
+      saveHotbar(assignHotbar(itemsRef.current, hotbarRef.current, item, index))
     },
-    [hotbar],
+    [saveHotbar],
+  )
+
+  const handleHotbarClear = useCallback(
+    (item: InventoryItem, index: number) => {
+      const updated = normalizeHotbar(itemsRef.current, hotbarRef.current)
+      if (updated[index] !== itemKey(item)) return
+      updated[index] = false
+      saveHotbar(updated)
+    },
+    [saveHotbar],
   )
 
   useEffect(() => {
@@ -280,7 +304,7 @@ export default function InventorySystem() {
       const index = Number(event.key)
       if (index < 1 || index > 5 || !Number.isInteger(index)) return
       const key = hotbar[index]
-      const item = key ? items.find((item) => itemKey(item) === key) : items.find((item) => item.slot === index - 1)
+      const item = key ? items.find((item) => itemKey(item) === key) : undefined
       if (item) handleUse(item)
     }
     window.addEventListener("keydown", handler)
@@ -305,6 +329,7 @@ export default function InventorySystem() {
     onPutToStorage: handleStoragePut,
     onTakeFromStorage: handleStorageTake,
     onAssignHotbar: handleHotbarAssign,
+    onClearHotbar: handleHotbarClear,
   })
 
   const equippedBackpack = baseMaxWeight > 0 && maxWeight > baseMaxWeight
@@ -460,10 +485,8 @@ export default function InventorySystem() {
           <div className="inventory-quick-access" aria-label={t("quickAccess")}>
             {Array.from({ length: 5 }, (_, n) => {
               const index = n + 1
-              const item =
-                (hotbar[index]
-                  ? items.find((item) => itemKey(item) === hotbar[index])
-                  : items.find((item) => item.slot === n)) ?? null
+              const key = hotbar[index]
+              const item = key ? (items.find((item) => itemKey(item) === key) ?? null) : null
               return (
                 <InventorySlot
                   key={index}

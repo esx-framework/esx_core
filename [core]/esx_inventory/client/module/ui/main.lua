@@ -74,7 +74,7 @@ function Inventory.pushState()
         baseSlotCount = Config.PlayerSlots,
         baseMaxWeight = Inventory.baseMaxWeight,
         backpackSlots = Config.BackpackSlots or 4,
-        hotbar = Inventory.getHotbarMap(),
+        hotbar = Inventory.getHotbarMap(items),
     })
 end
 

@@ -15,6 +15,7 @@ export interface DropHandlers {
   onPutToStorage: (item: InventoryItem) => void
   onTakeFromStorage: (item: InventoryItem) => void
   onAssignHotbar: (item: InventoryItem, index: number) => void
+  onClearHotbar: (item: InventoryItem, index: number) => void
 }
 
 interface PendingDrag {
@@ -23,6 +24,7 @@ interface PendingDrag {
   startX: number
   startY: number
   active: boolean
+  hotbarIndex?: number
 }
 
 export function useDrag(enabled: boolean, handlers: DropHandlers) {
@@ -33,7 +35,9 @@ export function useDrag(enabled: boolean, handlers: DropHandlers) {
 
   const startDrag = useCallback((item: InventoryItem, from: "left" | "right", e: React.PointerEvent) => {
     if (e.button !== 0) return
-    pendingDrag.current = { item, from, startX: e.clientX, startY: e.clientY, active: false }
+    const zone = e.currentTarget.getAttribute("data-drop")
+    const hotbarIndex = zone?.startsWith("hotbar:") ? Number(zone.split(":")[1]) : undefined
+    pendingDrag.current = { item, from, startX: e.clientX, startY: e.clientY, active: false, hotbarIndex }
   }, [])
 
   const clearDrag = useCallback(() => {
@@ -47,9 +51,15 @@ export function useDrag(enabled: boolean, handlers: DropHandlers) {
     const resolveDrop = (pending: PendingDrag, x: number, y: number) => {
       const el = document.elementFromPoint(x, y)
       const zone = el?.closest?.("[data-drop]")?.getAttribute("data-drop")
-      if (!zone) return
-
       const h = handlersRef.current
+      const clearShortcut = () => {
+        if (pending.hotbarIndex !== undefined) h.onClearHotbar(pending.item, pending.hotbarIndex)
+      }
+
+      if (!zone) {
+        clearShortcut()
+        return
+      }
 
       if (zone.startsWith("hotbar:")) {
         const index = Number(zone.split(":")[1])
@@ -67,8 +77,10 @@ export function useDrag(enabled: boolean, handlers: DropHandlers) {
 
       if (pending.from === "left" && panel === "left") {
         h.onMoveWithin(pending.item, index)
+        clearShortcut()
       } else if (pending.from === "left" && panel === "right") {
         h.onPutToStorage(pending.item)
+        clearShortcut()
       } else if (pending.from === "right" && panel === "left") {
         h.onTakeFromStorage(pending.item)
       }

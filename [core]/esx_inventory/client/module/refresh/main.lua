@@ -127,6 +127,10 @@ end
 local function trackCount(name, count)
     local previous = lastCounts[name] or 0
 
+    if count <= 0 then
+        Inventory.clearHotbarItem('item_standard', name)
+    end
+
     if count > previous then
         notifyItemChange(name, count - previous, true)
     elseif count < previous then
@@ -156,6 +160,10 @@ local function refreshAndNotify()
 
             if count < previous then
                 notifyItemChange(name, previous - count, false)
+            end
+
+            if count == 0 then
+                Inventory.clearHotbarItem('item_standard', name)
             end
         end
 
@@ -221,7 +229,13 @@ RegisterNetEvent('esx:removeInventoryItem', function(item, count)
 end)
 
 RegisterNetEvent('esx:addLoadoutItem', scheduleRefresh)
-RegisterNetEvent('esx:removeLoadoutItem', scheduleRefresh)
+RegisterNetEvent('esx:removeLoadoutItem', function(name)
+    if type(name) == 'string' then
+        Inventory.clearHotbarItem('item_weapon', name)
+    end
+
+    scheduleRefresh()
+end)
 
 RegisterNetEvent('esx:setAccountMoney', function(account)
     if type(account) ~= 'table' or type(account.name) ~= 'string' then
@@ -229,6 +243,10 @@ RegisterNetEvent('esx:setAccountMoney', function(account)
     end
 
     Inventory.invalidateItems()
+
+    if account.money == 0 then
+        Inventory.clearHotbarItem('item_account', account.name)
+    end
 
     for i = 1, #(ESX.PlayerData.accounts or {}) do
         if ESX.PlayerData.accounts[i].name == account.name then

@@ -125,6 +125,7 @@ function Inventory.buildItems()
     cachedLoadout = ESX.PlayerData.loadout
     cachedAccounts = ESX.PlayerData.accounts
     ownedItems = owned
+    Inventory.reconcileHotbar(items)
 
     return items
 end
