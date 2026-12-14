@@ -61,11 +61,15 @@ export function getItemImageSources(item: { name: string; image: string }, confi
   const alias = config.aliases[item.name] ?? config.aliases[name]
   const iconName = typeof alias === "string" ? alias.toLowerCase() : name
   const pack = ICON_PACKS.find((candidate) => candidate.id === packId)
-  const path = packId === "default" ? (defaultIcons.has(iconName) ? iconName : undefined) : categorizedIcons.get(iconName)
-  const remote = pack && path ? `https://raw.githubusercontent.com/SwisserDev/${pack.repo}/${pack.revision}/webp-100/${path}.webp` : undefined
+  const path = packId === "default" ? undefined : categorizedIcons.get(iconName)
+  const remote = pack && path
+    ? `https://raw.githubusercontent.com/SwisserDev/${pack.repo}/${pack.revision}/webp-100/${path}.webp`
+    : undefined
+  const bundled = defaultIcons.has(iconName) ? `../images/inventory-3d/${iconName}.png` : undefined
+  const selected = packId === "default" ? bundled : remote
 
-  // Keep the original ESX name for local files, even when the remote name is aliased.
-  return [...new Set([config.overrides[item.name] ?? config.overrides[name], remote, item.image].filter((url): url is string => typeof url === "string" && url.length > 0))]
+  const sources = [config.overrides[item.name] ?? config.overrides[name], selected, item.image, bundled]
+  return [...new Set(sources.filter((url): url is string => typeof url === "string" && url.length > 0))]
 }
 
 // Avoid repeated failures when many slots/toasts use the same missing icon.

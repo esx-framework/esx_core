@@ -39,6 +39,7 @@ files {
     'locales/*.lua',
     'web/dist/**/*',
     'web/images/*.png',
+    'web/images/inventory-3d/*.png',
 }
 
 dependencies {
