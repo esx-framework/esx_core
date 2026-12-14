@@ -1,32 +1,86 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Copyright (C) 2022-2026 ESX Framework
 
-local KVP_KEY <const> = "esx_vehicleTypes"
+local KVP_KEY <const> = 'esx_vehicleTypes'
 local KVP_VERSION <const> = 2
 local CONFIRMATIONS_REQUIRED <const> = 2
 local PRELOAD_PAGE_SIZE <const> = 256
 local PRELOAD_MAX_MODELS <const> = 10000
 local PRELOAD_MAX_MODEL_LENGTH <const> = 64
 local PRELOAD_TIMEOUT <const> = 10000
+local validTypes <const> = Config.ValidVehicleTypes
+assert(type(validTypes) == 'table', 'ValidVehicleTypes must be a table')
 
-local validTypes <const> = {
-    automobile = true,
-    bike = true,
-    boat = true,
-    heli = true,
-    plane = true,
-    submarine = true,
-    trailer = true,
-    train = true,
-}
+for vehicleType, enabled in pairs(validTypes) do
+    assert(
+        type(vehicleType) == 'string' and #vehicleType > 0 and #vehicleType <= 64,
+        'ValidVehicleTypes requires type names between 1 and 64 characters'
+    )
+    assert(type(enabled) == 'boolean', 'ValidVehicleTypes requires boolean values')
+end
+
+---@param vehicleType any
+---@return boolean
+function Core.IsValidVehicleType(vehicleType)
+    return type(vehicleType) == 'string' and validTypes[vehicleType] == true
+end
+
+local configuredTypes = {}
+
+for model, vehicleType in pairs(Config.VehicleTypeOverrides or {}) do
+    assert(Core.IsValidVehicleType(vehicleType), ('Invalid configured vehicle type for %s'):format(model))
+    local normalizedModel = type(model) == 'string' and joaat(model) or model
+    assert(type(normalizedModel) == 'number', 'Vehicle type overrides require a model name or hash')
+    configuredTypes[normalizedModel] = vehicleType
+end
+
+function Core.GetConfiguredVehicleType(model)
+    return configuredTypes[model]
+end
+
+local categoryTypes = {}
+
+for category, vehicleType in pairs(Config.VehicleTypeCategories or {}) do
+    assert(
+        type(category) == 'string' and #category > 0 and #category <= 64,
+        'VehicleTypeCategories requires category names between 1 and 64 characters'
+    )
+    assert(
+        type(vehicleType) == 'string' and #vehicleType > 0 and #vehicleType <= 64,
+        'VehicleTypeCategories requires type names between 1 and 64 characters'
+    )
+    categoryTypes[category] = vehicleType
+end
+
+---@param model string|number
+---@param category? string Category from trusted server configuration/catalog data.
+---@return string?
+function ESX.ResolveVehicleType(model, category)
+    model = type(model) == 'string' and joaat(model) or model
+
+    if type(model) ~= 'number' or model % 1 ~= 0 then
+        return
+    end
+
+    local vehicleType = configuredTypes[model] or Core.vehicleTypesByModel[model]
+
+    if not vehicleType and type(category) == 'string' then
+        vehicleType = categoryTypes[category]
+    end
+
+    if Core.IsValidVehicleType(vehicleType) then
+        return vehicleType
+    end
+end
 
 local storedTypes = {}
 local reports = {}
 local askedPlayers = {}
+local pendingLookups = {}
 local persistQueued = false
 local preloadReporters = {}
 local preloadReporterCount = 0
-local preloadAttempts = setmetatable({}, { __mode = "k" })
+local preloadAttempts = setmetatable({}, { __mode = 'k' })
 local preloadSession
 local preloadSequence = 0
 local preloadGeneration = 0
@@ -50,7 +104,7 @@ local function persistVehicleTypes()
 end
 
 local function getReporterKey(playerId)
-    return GetPlayerIdentifierByType(tostring(playerId), "license") or ("source:%s"):format(playerId)
+    return GetPlayerIdentifierByType(tostring(playerId), 'license')
 end
 
 local function countVotes(modelReports, vehicleType)
@@ -65,39 +119,77 @@ local function countVotes(modelReports, vehicleType)
     return votes
 end
 
+local requestConfirmation
+
 local function askPlayer(model, playerId, cb)
     local player = ESX.Players[playerId]
     local reporter = getReporterKey(playerId)
     local asked = askedPlayers[model] or {}
+
+    if not player or not reporter then
+        if cb then
+            cb(false)
+        end
+        return
+    end
+
     askedPlayers[model] = asked
     asked[reporter] = true
 
-    xLib.callback("esx:GetVehicleType", playerId, function(vehicleType)
+    local completed = false
+    local function onReply(vehicleType)
+        if completed then
+            return
+        end
+        completed = true
+
+        if askedPlayers[model] ~= asked then
+            if cb then
+                cb(Core.vehicleTypesByModel[model] or false)
+            end
+            return
+        end
+
         if ESX.Players[playerId] ~= player or getReporterKey(playerId) ~= reporter then
             if cb then
                 cb(false)
             end
-
             return
         end
 
-        if askedPlayers[model] == asked then
-            Core.CacheVehicleType(model, vehicleType, playerId)
-        end
+        Core.CacheVehicleType(model, vehicleType, playerId, true)
+        requestConfirmation(model, cb)
+    end
 
-        if cb then
-            cb(validTypes[vehicleType] and vehicleType or false)
-        end
-    end, model)
+    SetTimeout(PRELOAD_TIMEOUT, function()
+        onReply(false)
+    end)
+    local ok = pcall(xLib.callback, 'esx:GetVehicleType', playerId, onReply, model)
+    if not ok then
+        onReply(false)
+    end
 end
 
-local function requestConfirmation(model)
+requestConfirmation = function(model, cb)
+    local confirmed = configuredTypes[model] or Core.vehicleTypesByModel[model]
+    if confirmed then
+        if cb then
+            cb(confirmed)
+        end
+        return
+    end
+
     local asked = askedPlayers[model] or {}
 
     for playerId in pairs(ESX.Players) do
-        if not asked[getReporterKey(playerId)] then
-            return askPlayer(model, playerId)
+        local reporter = getReporterKey(playerId)
+        if reporter and not asked[reporter] then
+            return askPlayer(model, playerId, cb)
         end
+    end
+
+    if cb then
+        cb(false)
     end
 end
 
@@ -106,52 +198,55 @@ end
 ---@param playerId? number
 ---@return nil
 function Core.CacheVehicleType(model, vehicleType, playerId, skipConfirmation)
-    local normalizedModel = type(model) == "string" and joaat(model) or model
+    model = type(model) == 'string' and joaat(model) or model
 
-    if type(normalizedModel) ~= "number" then
+    if type(model) ~= 'number' then
         return
     end
 
-    if not validTypes[vehicleType] then
-        if playerId and not skipConfirmation and reports[normalizedModel] then
-            requestConfirmation(normalizedModel)
+    if configuredTypes[model] then
+        return
+    end
+
+    if not Core.IsValidVehicleType(vehicleType) then
+        if playerId and not skipConfirmation and reports[model] then
+            requestConfirmation(model)
         end
 
         return
     end
 
-    local key = tostring(normalizedModel)
+    local key = tostring(model)
 
     if storedTypes[key] then
         return
     end
 
-    local modelReports = reports[normalizedModel] or {}
-    reports[normalizedModel] = modelReports
+    local modelReports = reports[model] or {}
+
+    reports[model] = modelReports
 
     if playerId then
-        modelReports[getReporterKey(playerId)] = vehicleType
+        local reporter = getReporterKey(playerId)
+        if not reporter then
+            return
+        end
+        modelReports[reporter] = vehicleType
     end
 
     local votes = countVotes(modelReports, vehicleType)
 
     if votes >= CONFIRMATIONS_REQUIRED then
         storedTypes[key] = vehicleType
-        reports[normalizedModel] = nil
-        askedPlayers[normalizedModel] = nil
-        Core.vehicleTypesByModel[normalizedModel] = vehicleType
+        reports[model] = nil
+        askedPlayers[model] = nil
+        Core.vehicleTypesByModel[model] = vehicleType
 
         return persistVehicleTypes()
     end
 
-    local current = Core.vehicleTypesByModel[normalizedModel]
-
-    if not current or votes > countVotes(modelReports, current) then
-        Core.vehicleTypesByModel[normalizedModel] = vehicleType
-    end
-
     if playerId and not skipConfirmation then
-        requestConfirmation(normalizedModel)
+        requestConfirmation(model)
     end
 end
 
@@ -164,14 +259,14 @@ local function restoreVehicleTypes()
 
     local ok, decoded = pcall(json.decode, stored)
 
-    if not ok or type(decoded) ~= "table" or decoded.version ~= KVP_VERSION or type(decoded.types) ~= "table" then
+    if not ok or type(decoded) ~= 'table' or decoded.version ~= KVP_VERSION or type(decoded.types) ~= 'table' then
         return DeleteResourceKvp(KVP_KEY)
     end
 
     for model, vehicleType in pairs(decoded.types) do
         local normalizedModel = tonumber(model)
 
-        if normalizedModel and validTypes[vehicleType] then
+        if normalizedModel and not configuredTypes[normalizedModel] and Core.IsValidVehicleType(vehicleType) then
             Core.vehicleTypesByModel[normalizedModel] = vehicleType
             storedTypes[tostring(normalizedModel)] = vehicleType
         end
@@ -181,9 +276,7 @@ end
 local startNextPreload
 
 local function isCurrentPreload(session)
-    return preloadSession == session
-        and ESX.Players[session.playerId] == session.player
-        and getReporterKey(session.playerId) == session.reporter
+    return preloadSession == session and ESX.Players[session.playerId] == session.player and getReporterKey(session.playerId) == session.reporter
 end
 
 local function finishPreload(session, success)
@@ -208,19 +301,13 @@ local function finishPreload(session, success)
 end
 
 local function normalizePreloadPage(session, page)
-    if type(page) ~= "table" or type(page.types) ~= "table" then
+    if type(page) ~= 'table' or type(page.types) ~= 'table' then
         return
     end
 
     local total = page.total
 
-    if
-        type(total) ~= "number"
-        or total ~= math.floor(total)
-        or total < session.offset
-        or total > PRELOAD_MAX_MODELS
-        or (session.total and session.total ~= total)
-    then
+    if type(total) ~= 'number' or total ~= math.floor(total) or total < session.offset or total > PRELOAD_MAX_MODELS or (session.total and session.total ~= total) then
         return
     end
 
@@ -237,13 +324,7 @@ local function normalizePreloadPage(session, page)
     for modelName, vehicleType in pairs(page.types) do
         count = count + 1
 
-        if
-            count > last - session.offset
-            or type(modelName) ~= "string"
-            or #modelName == 0
-            or #modelName > PRELOAD_MAX_MODEL_LENGTH
-            or not validTypes[vehicleType]
-        then
+        if count > last - session.offset or type(modelName) ~= 'string' or #modelName == 0 or #modelName > PRELOAD_MAX_MODEL_LENGTH or not Core.IsValidVehicleType(vehicleType) then
             return
         end
 
@@ -265,6 +346,7 @@ local function requestPreloadPage(session)
     end
 
     local request = {}
+
     session.request = request
 
     SetTimeout(PRELOAD_TIMEOUT, function()
@@ -273,54 +355,48 @@ local function requestPreloadPage(session)
         end
     end)
 
-    local ok = pcall(
-        xLib.callback,
-        "esx:GetVehicleTypes",
-        session.playerId,
-        function(page)
-            if preloadSession ~= session or session.request ~= request then
-                return
+    local ok = pcall(xLib.callback, 'esx:GetVehicleTypes', session.playerId, function(page)
+        if preloadSession ~= session or session.request ~= request then
+            return
+        end
+
+        if not isCurrentPreload(session) then
+            return finishPreload(session, false)
+        end
+
+        local types, count, total, nextOffset = normalizePreloadPage(session, page)
+
+        if not types then
+            return finishPreload(session, false)
+        end
+
+        session.request = nil
+        session.total = total
+        session.count = session.count + count
+
+        for model, vehicleType in pairs(types) do
+            session.models[model] = true
+
+            if not storedTypes[tostring(model)] then
+                local asked = askedPlayers[model] or {}
+
+                askedPlayers[model] = asked
+                asked[session.reporter] = true
+
+                Core.CacheVehicleType(model, vehicleType, session.playerId, true)
             end
+        end
 
-            if not isCurrentPreload(session) then
-                return finishPreload(session, false)
-            end
+        if not nextOffset then
+            return finishPreload(session, true)
+        end
 
-            local types, count, total, nextOffset = normalizePreloadPage(session, page)
+        session.offset = nextOffset
 
-            if not types then
-                return finishPreload(session, false)
-            end
-
-            session.request = nil
-            session.total = total
-            session.count = session.count + count
-
-            for model, vehicleType in pairs(types) do
-                session.models[model] = true
-
-                if not storedTypes[tostring(model)] then
-                    local asked = askedPlayers[model] or {}
-                    askedPlayers[model] = asked
-                    asked[session.reporter] = true
-
-                    Core.CacheVehicleType(model, vehicleType, session.playerId, true)
-                end
-            end
-
-            if not nextOffset then
-                return finishPreload(session, true)
-            end
-
-            session.offset = nextOffset
-
-            SetTimeout(50, function()
-                requestPreloadPage(session)
-            end)
-        end,
-        session.offset,
-        session.id
-    )
+        SetTimeout(50, function()
+            requestPreloadPage(session)
+        end)
+    end, session.offset, session.id)
 
     if not ok then
         finishPreload(session, false)
@@ -333,7 +409,7 @@ startNextPreload = function()
     end
 
     for playerId, player in pairs(ESX.Players) do
-        local reporter = GetPlayerIdentifierByType(tostring(playerId), "license")
+        local reporter = GetPlayerIdentifierByType(tostring(playerId), 'license')
 
         if reporter and not preloadReporters[reporter] and not preloadAttempts[player] then
             preloadAttempts[player] = true
@@ -354,70 +430,90 @@ startNextPreload = function()
     end
 end
 
-AddEventHandler("esx:playerLoaded", function()
+AddEventHandler('esx:playerLoaded', function()
     startNextPreload()
 end)
 
-AddEventHandler("esx:playerDropped", function(playerId)
+AddEventHandler('esx:playerDropped', function(playerId)
     if preloadSession and preloadSession.playerId == playerId then
         finishPreload(preloadSession, false)
     end
 end)
 
 ---@param model string|number
----@param arg2 function?|number // Either player or cb if player is not provided
+---@param player? number|string|function
 ---@param cb function?
 ---@return string?
-function ESX.GetVehicleType(model, arg2, cb)
-    local targetPlayer = tonumber(arg2)
-    -- Check if a callback function is provided either in arg2 or cb
-    local callback = not targetPlayer and ESX.IsFunctionReference(arg2) and not cb and arg2
-        or cb and (ESX.IsFunctionReference(cb) and cb)
-    -- If no callback is provided, create a promise for synchronous behavior
-    local promise = not callback and promise.new()
+---@diagnostic disable-next-line: duplicate-set-field
+function ESX.GetVehicleType(model, player, cb)
+    if ESX.IsFunctionReference(player) and cb == nil then
+        cb = player
+        player = nil
+    elseif cb == false then
+        cb = nil
+    elseif cb and not ESX.IsFunctionReference(cb) then
+        cb = nil
+    end
 
+    player = tonumber(player)
 
-    -- DRY function to handle the resolution of the result, either through a callback or promise and return the result
+    local promise = not cb and promise.new()
+
     local function resolve(result)
         if promise then
             promise:resolve(result)
-        elseif callback then
-            callback(result)
+        elseif cb then
+            cb(result)
         end
 
         return result
     end
 
-    -- Normalize the model
-    local normalizedModel = type(model) == "string" and joaat(model) or model
+    model = type(model) == 'string' and joaat(model) or model
 
-    -- Check if the vehicleType is already known for the requested model
-    if Core.vehicleTypesByModel[normalizedModel] then
-        --
-        if targetPlayer and reports[normalizedModel] then
-            local asked = askedPlayers[normalizedModel]
-            if not (asked and asked[getReporterKey(targetPlayer)]) then
-                askPlayer(normalizedModel, targetPlayer)
-            end
-        end
-
-        return resolve(Core.vehicleTypesByModel[normalizedModel])
+    local confirmed = configuredTypes[model] or Core.vehicleTypesByModel[model]
+    if confirmed then
+        return resolve(confirmed)
     end
 
-    if not targetPlayer then
+    if not player then
         return resolve(nil)
     end
 
-    askPlayer(normalizedModel, targetPlayer, resolve)
+    local waiters = pendingLookups[model]
+    if waiters then
+        waiters[#waiters + 1] = resolve
+    else
+        waiters = { resolve }
+        pendingLookups[model] = waiters
+
+        local function finish(result)
+            if pendingLookups[model] ~= waiters then
+                return
+            end
+            pendingLookups[model] = nil
+            for _, waiter in ipairs(waiters) do
+                waiter(result)
+            end
+        end
+
+        local reporter = getReporterKey(player)
+        local asked = askedPlayers[model]
+        if reporter and not (asked and asked[reporter]) then
+            askPlayer(model, player, finish)
+        else
+            requestConfirmation(model, finish)
+        end
+    end
 
     if promise then
         return Citizen.Await(promise)
     end
 end
 
-RegisterCommand("clearvehicletypes", function(src)
+RegisterCommand('clearvehicletypes', function(src)
     if src ~= 0 then
-        print("^1[ERROR]^7 This command can only be run from the server console.")
+        print('^1[ERROR]^7 This command can only be run from the server console.')
         return
     end
 
@@ -426,13 +522,21 @@ RegisterCommand("clearvehicletypes", function(src)
     askedPlayers = {}
     preloadReporters = {}
     preloadReporterCount = 0
-    preloadAttempts = setmetatable({}, { __mode = "k" })
+    preloadAttempts = setmetatable({}, { __mode = 'k' })
     preloadSession = nil
     preloadGeneration = preloadGeneration + 1
     Core.vehicleTypesByModel = {}
     DeleteResourceKvp(KVP_KEY)
 
-    print("^2[SUCCESS]^7 Cleared the vehicle type cache.")
+    local cancelled = pendingLookups
+    pendingLookups = {}
+    for _, waiters in pairs(cancelled) do
+        for _, waiter in ipairs(waiters) do
+            waiter(false)
+        end
+    end
+
+    print('^2[SUCCESS]^7 Cleared the vehicle type cache.')
 end, true)
 
 restoreVehicleTypes()

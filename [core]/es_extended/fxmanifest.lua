@@ -7,16 +7,14 @@ game 'gta5'
 author 'ESX-Framework'
 description 'The Core resource that provides the functionalities for all other resources.'
 lua54 'yes'
-version '1.16.3'
+version '1.17.0'
 
 shared_scripts {
     '@esx_lib/imports.lua',
     'locale.lua',
-
     'shared/config/main.lua',
     'shared/config/weapons.lua',
     'shared/config/adjustments.lua',
-
     'shared/main.lua',
     'shared/functions.lua',
     'shared/modules/*.lua',
@@ -27,7 +25,7 @@ server_scripts {
     '@oxmysql/lib/MySQL.lua',
     '@esx_lib/imports/catalog/bootstrap.lua',
     'shared/config/logs.lua',
-
+    'server/config/vehicle_types.lua',
     'server/core.lua',
     'server/functions.lua',
     'server/modules/core/*.lua',
@@ -49,7 +47,6 @@ server_scripts {
     'server/classes/overrides/*.lua',
     'server/modules/onesync.lua',
     'server/modules/paycheck.lua',
-
     'server/main.lua',
     'server/modules/player/session/context.lua',
     'server/modules/player/session/runtime/*.lua',
@@ -59,13 +56,11 @@ server_scripts {
     'server/modules/system/*.lua',
     'server/modules/commands.lua',
     'server/modules/commands/registrations/*.lua',
-
     'server/bridge/**/*.lua',
     'server/modules/npwd.lua',
     'server/modules/createJob.lua',
     'server/migration/**/main.lua',
     'server/migration/main.lua',
-
     'server/compat.lua',
 }
 
@@ -101,13 +96,10 @@ files {
     'locales/*.lua',
     'locale.js',
     'html/ui.html',
-
     'html/css/app.css',
-
     'html/js/mustache.min.js',
     'html/js/wrapper.js',
     'html/js/app.js',
-
     'html/fonts/pdown.ttf',
     'html/fonts/bankgothic.ttf',
     'client/imports/*.lua',

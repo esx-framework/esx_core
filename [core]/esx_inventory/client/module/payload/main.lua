@@ -3,6 +3,10 @@
 
 local Inventory = ESXInventory
 
+if not Inventory then
+    return
+end
+
 local itemsBySlot = nil
 local ownedItems = nil
 local cachedInventory = nil
@@ -37,7 +41,6 @@ function Inventory.getOwnedItem(itemType, name)
     ensureItems()
 
     local items = ownedItems[itemType]
-
     return items and items[name]
 end
 
@@ -122,6 +125,7 @@ function Inventory.buildItems()
     cachedLoadout = ESX.PlayerData.loadout
     cachedAccounts = ESX.PlayerData.accounts
     ownedItems = owned
+    Inventory.reconcileHotbar(items)
 
     return items
 end
@@ -156,10 +160,39 @@ function Inventory.buildLocale()
         noNearbyPlayers = TranslateCap('players_nearby'),
         addedToInventory = TranslateCap('added_to_inventory'),
         removedFromInventory = TranslateCap('removed_from_inventory'),
+        iconStyle = TranslateCap('icon_style'),
+        defaultIconStyle = TranslateCap('default_icon_style'),
+        localIconStyle = TranslateCap('local_icon_style'),
+        radial = TranslateCap('view_radial'),
+        grid = TranslateCap('view_grid'),
+        backpack = TranslateCap('backpack'),
+        character = TranslateCap('character'),
+        selectedItem = TranslateCap('selected_item'),
+        selectItem = TranslateCap('select_item'),
+        close = TranslateCap('close_inventory'),
+        moveToBackpack = TranslateCap('move_to_backpack'),
+        moveToCharacter = TranslateCap('move_to_character'),
+        previousPage = TranslateCap('previous_page'),
+        nextPage = TranslateCap('next_page'),
+        quickAccess = TranslateCap('quick_access'),
+        emptySlot = TranslateCap('empty_slot'),
+        preferences = TranslateCap('inventory_preferences'),
+        inventoryView = TranslateCap('inventory_view'),
+        serverControlled = TranslateCap('server_controlled'),
+        loadingPlayers = TranslateCap('loading_players'),
     }
 end
 
 ---@return table<string, string>
 function Inventory.buildTheme()
     return xLib.colors.getESXTheme()
+end
+
+function Inventory.buildIconConfig()
+    return {
+        defaultPack = Config.ItemIconPack,
+        allowPlayerSelection = Config.AllowPlayerIconPack == true,
+        aliases = Config.ItemIconAliases,
+        overrides = Config.ItemIconOverrides,
+    }
 end

@@ -3,7 +3,25 @@
 
 local Inventory = ESXInventory
 
+if not Inventory then
+    return
+end
+
 local uiReady = false
+local opening = false
+local openGeneration = 0
+Inventory.viewMode = Config.DefaultInventoryMode == 'grid' and 'grid' or 'radial'
+Inventory.baseMaxWeight = 0 -- Supplied by the server alongside the allowed views.
+
+local function applySettings(settings)
+    if type(settings) ~= 'table' then
+        return false
+    end
+    Inventory.viewMode = settings.mode
+    Inventory.baseMaxWeight = settings.baseMaxWeight or Inventory.baseMaxWeight
+    xLib.nui.send({ action = 'viewConfig', viewConfig = settings })
+    return true
+end
 
 function Inventory.useItem(itemType, name)
     if not ESX.PlayerLoaded then
@@ -53,42 +71,85 @@ function Inventory.pushState()
         slotCount = Inventory.computeSlotCount(items),
         maxWeight = ESX.PlayerData.maxWeight or 0,
         storage = Inventory.currentStorage,
+        baseSlotCount = Config.PlayerSlots,
+        baseMaxWeight = Inventory.baseMaxWeight,
+        backpackSlots = Config.BackpackSlots or 4,
+        hotbar = Inventory.getHotbarMap(items),
     })
 end
 
 ---@return nil
-function Inventory.open()
+function Inventory.open(settingsOnly)
     if
         Inventory.isOpen
+        or opening
         or not uiReady
         or not ESX.PlayerLoaded
         or ESX.PlayerData.dead
         or IsPauseMenuActive()
     then
-        return
+        return false
     end
 
-    Inventory.isOpen = true
+    opening = true
+    Inventory.isOpening = true
+    openGeneration = openGeneration + 1
+    local generation = openGeneration
+    local playerData = ESX.PlayerData
+    ESX.TriggerServerCallback('esx_inventory:viewSettings', function(settings)
+        if not opening or generation ~= openGeneration then
+            return
+        end
+        opening = false
+        Inventory.isOpening = false
+        if
+            ESX.PlayerData ~= playerData
+            or not ESX.PlayerLoaded
+            or ESX.PlayerData.dead
+            or IsPauseMenuActive()
+            or not applySettings(settings)
+        then
+            if Inventory.currentStorage then
+                Inventory.currentStorage = nil
+                TriggerServerEvent('esx_inventory:storageClosed')
+            end
+            return
+        end
+        Inventory.isOpen = true
 
-    xLib.nui.send({
-        action = 'open',
-        locale = Inventory.buildLocale(),
-        theme = Inventory.buildTheme(),
-        hotbarSlots = Config.HotbarSlots,
-    })
-    Inventory.pushState()
-    xLib.nui.focus(true, true)
+        xLib.nui.send({
+            action = settingsOnly == true and 'settings' or 'open',
+            locale = Inventory.buildLocale(),
+            theme = Inventory.buildTheme(),
+            hotbarSlots = Inventory.viewMode == 'radial' and 8 or 5,
+            iconConfig = Inventory.buildIconConfig(),
+        })
+        Inventory.pushState()
+        xLib.nui.focus(true, true)
+    end)
+    SetTimeout(10000, function()
+        if opening and generation == openGeneration then
+            Inventory.close(false)
+        end
+    end)
+    return true
 end
 
 ---@param fromNui boolean?
 ---@return nil
 function Inventory.close(fromNui)
-    if not Inventory.isOpen then
+    local wasOpening = opening
+    opening = false
+    Inventory.isOpening = false
+    openGeneration = openGeneration + 1
+    if not Inventory.isOpen and not wasOpening then
         return
     end
 
     Inventory.isOpen = false
+
     local hadStorage = Inventory.currentStorage ~= nil
+
     Inventory.currentStorage = nil
 
     xLib.nui.focus(false, false)
@@ -104,14 +165,56 @@ end
 
 exports('ShowInventory', Inventory.open)
 
+function Inventory.openSettings()
+    if Inventory.isOpen or Inventory.isOpening then
+        Inventory.close(false)
+    end
+    return Inventory.open(true)
+end
+
 xLib.nui.register('ready', function()
     uiReady = true
+
+    xLib.nui.send({
+        action = 'iconConfig',
+        iconConfig = Inventory.buildIconConfig(),
+        locale = Inventory.buildLocale(),
+    })
+    if ESX.PlayerLoaded then
+        ESX.TriggerServerCallback('esx_inventory:viewSettings', applySettings)
+    end
 
     if Inventory.isOpen then
         Inventory.close(true)
     end
 
     return {}
+end)
+
+xLib.nui.register('setView', function(data, reply)
+    if type(data) ~= 'table' or (data.mode ~= 'radial' and data.mode ~= 'grid') then
+        return reply(false)
+    end
+    ESX.TriggerServerCallback('esx_inventory:viewSettings', function(settings)
+        applySettings(settings)
+        reply(settings)
+    end, data.mode)
+    return xLib.nui.defer
+end)
+
+xLib.nui.register('saveHotbar', function(data)
+    if type(data) == 'table' and type(data.slots) == 'table' then
+        Inventory.saveHotbarMap(data.slots)
+    end
+    return {}
+end)
+
+RegisterNetEvent('esx:playerLoaded', function()
+    ESX.TriggerServerCallback('esx_inventory:viewSettings', applySettings)
+end)
+
+RegisterNetEvent('esx:onPlayerLogout', function()
+    Inventory.close(false)
 end)
 
 xLib.nui.register('close', function()

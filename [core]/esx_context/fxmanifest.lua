@@ -7,7 +7,7 @@ game 'gta5'
 author 'ESX-Framework'
 description 'A simplistic context menu for ESX.'
 lua54 'yes'
-version '1.16.3'
+version '1.17.0'
 
 ui_page 'index.html'
 
@@ -19,9 +19,9 @@ client_scripts {
 }
 
 files {
-    'index.html'
+    'index.html',
 }
 
 dependencies {
-    'es_extended'
+    'es_extended',
 }

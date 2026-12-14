@@ -3,10 +3,132 @@
 
 local Inventory = ESXInventory
 
-local SLOT_KVP <const> = 'esx_inventory:slots'
+if not Inventory then
+    return
+end
 
+local SLOT_KVP <const> = 'esx_inventory:slots'
 local slotMap = {} ---@type table<string, number>
 local slotsChanged = false
+local hotbarMap = {}
+
+do
+    local stored = GetResourceKvpString('esx_inventory:hotbar')
+    local ok, decoded = pcall(json.decode, stored or '{}')
+    if ok and type(decoded) == 'table' then
+        hotbarMap = decoded
+    end
+end
+
+local function normalizeHotbar(slots, items, useDefaults)
+    local owned, reserved, used = {}, {}, {}
+    local updated = {}
+
+    for i = 1, #items do
+        local item = items[i]
+
+        if item.count > 0 then
+            owned[Inventory.itemKey(item.type, item.name)] = true
+        end
+    end
+
+    for i = 1, 5 do
+        local key = slots[tostring(i)]
+
+        if type(key) == 'string' and owned[key] then
+            reserved[key] = true
+        end
+    end
+
+    for i = 1, 5 do
+        local slot = tostring(i)
+        local key = slots[slot]
+
+        if key == nil and useDefaults then
+            for j = 1, #items do
+                local item = items[j]
+                local candidate = Inventory.itemKey(item.type, item.name)
+
+                if item.slot == i - 1 and item.count > 0 and not reserved[candidate] then
+                    key = candidate
+                    break
+                end
+            end
+        end
+
+        if type(key) == 'string' and owned[key] and not used[key] then
+            updated[slot] = key
+            used[key] = true
+        else
+            updated[slot] = false
+        end
+    end
+
+    return updated
+end
+
+local function storeHotbar(updated)
+    local changed = false
+
+    for key, value in pairs(updated) do
+        if hotbarMap[key] ~= value then
+            changed = true
+            break
+        end
+    end
+
+    for key in pairs(hotbarMap) do
+        if updated[key] == nil then
+            changed = true
+            break
+        end
+    end
+
+    hotbarMap = updated
+
+    if changed then
+        SetResourceKvp('esx_inventory:hotbar', json.encode(hotbarMap))
+    end
+end
+
+function Inventory.reconcileHotbar(items)
+    storeHotbar(normalizeHotbar(hotbarMap, items, true))
+    return hotbarMap
+end
+
+function Inventory.clearHotbarItem(itemType, name)
+    local removed = Inventory.itemKey(itemType, name)
+    local updated = {}
+
+    for slot, key in pairs(hotbarMap) do
+        updated[slot] = key ~= removed and key or false
+    end
+
+    storeHotbar(updated)
+end
+
+function Inventory.getHotbarMap(items)
+    return Inventory.reconcileHotbar(items or Inventory.buildItems())
+end
+
+function Inventory.saveHotbarMap(slots)
+    storeHotbar(normalizeHotbar(slots, Inventory.buildItems(), false))
+end
+
+function Inventory.getHotbarItem(index)
+    local items = Inventory.buildItems()
+    local key = hotbarMap[tostring(index)]
+
+    if not key then
+        return nil
+    end
+
+    for i = 1, #items do
+        if Inventory.itemKey(items[i].type, items[i].name) == key then
+            return items[i]
+        end
+    end
+end
 
 do
     local stored = GetResourceKvpString(SLOT_KVP)
