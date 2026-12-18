@@ -247,7 +247,8 @@ function Multicharacter:PlayerLoaded(playerData, isNew, skin)
         spawn = playerData.coords
     end
 
-    if isNew or not skin or #skin == 1 then
+    -- A skin with at most one key (the default "sex") has never been saved.
+    if isNew or not skin or not next(skin, next(skin)) then
         self.finishedCreation = false
         self:SetDefaultSkin(playerData)
 
