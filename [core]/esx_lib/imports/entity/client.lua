@@ -71,13 +71,21 @@ end
 function xLib.entity.Teleport(entity, coords, cb)
 
     if DoesEntityExist(entity) then
-        RequestCollisionAtCoord(coords.x, coords.y, coords.z)
-        while not HasCollisionLoadedAroundEntity(entity) do
+        -- Normalize coordinates to floats before invoking natives.
+        local x <const>, y <const>, z <const> =
+            coords.x + 0.0,
+            coords.y + 0.0,
+            coords.z + 0.0
+
+        SetEntityCoords(entity, x, y, z, false, false, false, false)
+        SetEntityHeading(entity, (coords.w or coords.heading or 0.0) + 0.0)
+
+        -- Wait for collision at the destination, for up to 5 seconds.
+        local timer <const> = GetGameTimer()
+        RequestCollisionAtCoord(x, y, z)
+        while not HasCollisionLoadedAroundEntity(entity) and GetGameTimer() - timer < 5000 do
             Wait(0)
         end
-
-        SetEntityCoords(entity, coords.x, coords.y, coords.z, false, false, false, false)
-        SetEntityHeading(entity, coords.w or coords.heading or 0.0)
     end
 
     if cb then
