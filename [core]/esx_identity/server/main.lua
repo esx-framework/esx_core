@@ -303,7 +303,7 @@ xLib.callback.registerCompat("esx_identity:registerIdentity", function(source, c
 
     if xPlayer then
         local identifier = xPlayer.getIdentifier()
-        if alreadyRegistered[identifier] then
+        if alreadyRegistered[identifier] or xPlayer.get("firstName") then
             xPlayer.showNotification(TranslateCap("already_registered"), "error")
             return cb(false)
         end
