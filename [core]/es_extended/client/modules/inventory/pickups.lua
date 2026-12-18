@@ -87,7 +87,7 @@ ESX.SecureNetEvent("esx:createPickup", spawnPickup)
 
 ESX.SecureNetEvent("esx:createMissingPickups", function(missingPickups)
     for pickupId, pickup in pairs(missingPickups) do
-        spawnPickup(pickupId, pickup.label, vector3(pickup.coords.x, pickup.coords.y, pickup.coords.z - 1.0), pickup.type, pickup.name, pickup.components, pickup.tintIndex)
+        spawnPickup(pickupId, pickup.label, vector3(pickup.coords.x, pickup.coords.y, pickup.coords.z), pickup.type, pickup.name, pickup.components, pickup.tintIndex)
     end
 end)
 
