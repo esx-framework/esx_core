@@ -18,7 +18,7 @@ local function updateHealthAndArmorInMetadata(xPlayer)
 
     local metadata = xPlayer.getMeta()
 
-    if ped ~= 0 and DoesEntityExist(ped) and not Player(xPlayer.source).state.isDead then
+    if xPlayer.spawned and ped ~= 0 and DoesEntityExist(ped) and not Player(xPlayer.source).state.isDead then
         metadata.health = GetEntityHealth(ped)
         metadata.armor = GetPedArmour(ped)
     end
@@ -34,7 +34,8 @@ local function buildSaveParameters(xPlayer)
         xPlayer.job.name,
         xPlayer.job.grade,
         xPlayer.group,
-        json.encode(xPlayer.getCoords(false, true)),
+        -- Until the player has spawned, keep the position loaded from the database.
+        json.encode(xPlayer.spawned and xPlayer.getCoords(false, true) or xPlayer.coords),
         json.encode(xPlayer.getInventory(true)),
         json.encode(xPlayer.getLoadout(true)),
         json.encode(xPlayer.getMeta()),
@@ -46,10 +47,6 @@ end
 ---@param cb? function
 ---@return nil
 local function executePlayerSave(xPlayer, cb, force)
-    if not xPlayer.spawned then
-        return cb(true)
-    end
-
     updateHealthAndArmorInMetadata(xPlayer)
 
     local parameters = buildSaveParameters(xPlayer)
@@ -289,9 +286,7 @@ function Core.SavePlayers(cb)
     local players = {}
 
     for _, xPlayer in pairs(xPlayers) do
-        if xPlayer.spawned then
-            players[#players + 1] = xPlayer
-        end
+        players[#players + 1] = xPlayer
     end
 
     if #players == 0 then
