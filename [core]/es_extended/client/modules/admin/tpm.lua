@@ -71,8 +71,16 @@ RegisterNetEvent("esx:tpm", function()
         FreezeEntityPosition(vehicle > 0 and vehicle or ped, false)
 
         if not found then
-            SetPedCoordsKeepVehicle(ped, oldCoords.x, oldCoords.y, oldCoords.z - 1.0)
-            ESX.ShowNotification(TranslateCap("tpm_success"), "success")
+            -- No ground below the waypoint (open sea): land on the water surface instead.
+            local isWater <const>, waterZ <const> = GetWaterHeight(x, y, Z_START)
+
+            if not isWater then
+                SetPedCoordsKeepVehicle(ped, oldCoords.x, oldCoords.y, oldCoords.z - 1.0)
+                ESX.ShowNotification(TranslateCap("tpm_success"), "success")
+                return
+            end
+
+            groundZ = waterZ
         end
 
         SetPedCoordsKeepVehicle(ped, x, y, groundZ)
