@@ -111,8 +111,10 @@ function xLib.game.spawnVehicle(vehicleModel, coords, heading, cb, networked)
         SetModelAsNoLongerNeeded(model)
         SetVehRadioStation(vehicle, "OFF")
 
+        -- Stop waiting if the vehicle was not created, or after 5 seconds.
+        local timer <const> = GetGameTimer()
         RequestCollisionAtCoord(vector.x, vector.y, vector.z)
-        while not HasCollisionLoadedAroundEntity(vehicle) do
+        while vehicle ~= 0 and not HasCollisionLoadedAroundEntity(vehicle) and GetGameTimer() - timer < 5000 do
             Wait(0)
         end
 
