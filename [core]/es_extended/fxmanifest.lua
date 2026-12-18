@@ -8,6 +8,7 @@ author 'ESX-Framework'
 description 'The Core resource that provides the functionalities for all other resources.'
 lua54 'yes'
 version '1.16.3'
+mysql_option 'return_callback_errors'
 
 shared_scripts {
     '@esx_lib/imports.lua',

@@ -95,7 +95,11 @@ local function executePlayerSave(xPlayer, cb, force)
         cb(success)
     end
 
-    MySQL.prepare(SAVE_QUERY, parameters, function(affectedRows)
+    MySQL.prepare(SAVE_QUERY, parameters, function(affectedRows, err)
+        if not affectedRows then
+            print(('[es_extended] Failed to save player %s: %s'):format(xPlayer.identifier, tostring(err)))
+        end
+
         if affectedRows == 0 then
             local ok = pcall(MySQL.scalar, 'SELECT COUNT(*) FROM users WHERE identifier = ?', { xPlayer.identifier }, function(count)
                 confirmed(tonumber(count) == 1 and 0 or nil)
