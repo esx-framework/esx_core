@@ -64,6 +64,11 @@ function ESX.RegisterCommand(name, group, cb, allowConsole, suggestion)
         else
             local xPlayer, err = ESX.Players[playerId], nil
 
+            -- Ignore players who are not loaded yet (e.g. on the character selection).
+            if playerId ~= 0 and not xPlayer then
+                return
+            end
+
             if command.suggestion then
                 if command.suggestion.validate then
                     if #args ~= #command.suggestion.arguments then
