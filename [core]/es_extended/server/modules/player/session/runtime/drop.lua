@@ -20,6 +20,17 @@ function Core.PlayerSession.OnPlayerDropped(playerId, reason, cb)
         return resolve()
     end
 
+    -- A drop is already in progress: wait for it instead of running it twice.
+    if xPlayer.dropping then
+        while ESX.Players[playerId] == xPlayer do
+            Wait(100)
+        end
+
+        return resolve()
+    end
+
+    xPlayer.dropping = true
+
     if xPlayer.beginAccountShutdown then
         xPlayer.beginAccountShutdown()
     end
