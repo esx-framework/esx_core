@@ -13,9 +13,19 @@ function Core.vehicleClass.new(owner, plate, coords)
         return xVehicle
     end
 
-    local vehicleProps = MySQL.scalar.await("SELECT `vehicle` FROM `owned_vehicles` WHERE `stored` = true AND `owner` = ? AND `plate` = ? LIMIT 1", { owner, plate })
-    if not vehicleProps then
+    -- Claim the stored vehicle first, so concurrent calls cannot spawn it twice.
+    local claimed <const> = MySQL.update.await("UPDATE `owned_vehicles` SET `stored` = false WHERE `stored` = true AND `owner` = ? AND `plate` = ?", { owner, plate })
+    if claimed ~= 1 then
         return
+    end
+
+    local function release()
+        MySQL.update.await("UPDATE `owned_vehicles` SET `stored` = true WHERE `owner` = ? AND `plate` = ?", { owner, plate })
+    end
+
+    local vehicleProps = MySQL.scalar.await("SELECT `vehicle` FROM `owned_vehicles` WHERE `owner` = ? AND `plate` = ? LIMIT 1", { owner, plate })
+    if not vehicleProps then
+        return release()
     end
     vehicleProps = json.decode(vehicleProps)
 
@@ -25,12 +35,12 @@ function Core.vehicleClass.new(owner, plate, coords)
 
     local netId = ESX.OneSync.SpawnVehicle(vehicleProps.model, coords.xyz, coords.w, vehicleProps)
     if not netId then
-        return
+        return release()
     end
 
     local entity = NetworkGetEntityFromNetworkId(netId)
     if entity <= 0 then
-        return
+        return release()
     end
     Entity(entity).state:set("owner", owner, false)
     Entity(entity).state:set("plate", plate, false)
@@ -44,8 +54,6 @@ function Core.vehicleClass.new(owner, plate, coords)
         owner = owner,
     }
     Core.vehicles[plate] = vehicleData
-
-    MySQL.update.await("UPDATE `owned_vehicles` SET `stored` = false WHERE `owner` = ? AND `plate` = ?", { owner, plate })
 
     local obj = table.clone(Core.vehicleClass)
     obj.plate = plate
