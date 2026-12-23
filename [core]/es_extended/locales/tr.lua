@@ -152,7 +152,7 @@ return {
     ["weapon_knife"] = "Bıçak",
     ["weapon_knuckle"] = "Düğmeli Eldiven",
     ["weapon_machete"] = "Machete",
-    ["weapon_nightstick"] = "Gece Dürbünü",
+    ["weapon_nightstick"] = "Polis Copu",
     ["weapon_wrench"] = "Anahtar",
     ["weapon_poolcue"] = "Havuz Sopası",
     ["weapon_stone_hatchet"] = "Taş Balta",
@@ -366,7 +366,7 @@ return {
     ["component_shells_explosive"] = "Patlayıcı Slug Mühimmat",
 
     -- Silah Mermileri
-    ["ammo_rounds"] = "Dişli(ler)",
+    ["ammo_rounds"] = "Mermi(ler)",
     ["ammo_shells"] = "Kovan(lar)",
     ["ammo_charge"] = "Şarjör",
     ["ammo_petrol"] = "Yakıt Galonları",
