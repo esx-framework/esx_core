@@ -49,5 +49,5 @@ return {
     ["removed_from_inventory"] = "Envanterden çıkarıldı",
     ["keymap_hotbar"] = "Hızlı slot %s kullan",
     ["locale_currency"] = "$%s",
-    ["ammo_rounds"] = "Rounds"
+    ["ammo_rounds"] = "Mermi"
 }
